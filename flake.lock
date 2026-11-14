@@ -356,6 +356,22 @@
         "type": "github"
       }
     },
+    "krita-jar": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794632200,
+        "narHash": "sha256-gPqRDEkjjsgBoAv2asTTYk9gbi19S2z57VdBHaDX4tE=",
+        "owner": "y-jar",
+        "repo": "krita-jar",
+        "rev": "45abc0d823ec62fcc5f55e8954e237ad46b175c7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "y-jar",
+        "repo": "krita-jar",
+        "type": "github"
+      }
+    },
     "lidm": {
       "inputs": {
         "flake-utils": "flake-utils_2",
@@ -773,6 +789,7 @@
         "hermes-agent": "hermes-agent",
         "hjem": "hjem",
         "icon-jar": "icon-jar",
+        "krita-jar": "krita-jar",
         "lidm": "lidm",
         "mangowm": "mangowm",
         "mcskins-jar": "mcskins-jar",

@@ -57,6 +57,7 @@
       icons.enable = true;
       profilePictures.enable = true;
       minecraftSkins.enable = true;
+      krita.enable = true;
     };
     # =========[experience]^^^
 

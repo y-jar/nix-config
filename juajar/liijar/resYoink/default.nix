@@ -8,6 +8,7 @@
 # Flake inputs:
 #   wall-jar    -> resjar/wall-jar
 #   mcskins-jar -> resjar/mcskins-jar
+#   krita-jar   -> resjar/krita-jar
 #
 # icon-jar is a flake now: its hjem module owns the bins and lets each system
 # choose where they land. We just point the defaults at resjar/iconbin and
@@ -27,6 +28,7 @@ let
   resyoinkFiles = {
     "resjar/wall-jar" = if cfg.wallpapers.enable then inputs.wall-jar else null;
     "resjar/mcskins-jar" = if cfg.minecraftSkins.enable then inputs.mcskins-jar else null;
+    "resjar/krita-jar" = if cfg.krita.enable then inputs.krita-jar else null;
   }; # end of resyoinkFiles
 
   # [filter out entries with no source]

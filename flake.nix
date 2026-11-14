@@ -144,6 +144,10 @@
       url = "github:y-jar/mcskins-jar";
       flake = false;
     };
+    krita-jar = {
+      url = "github:y-jar/krita-jar"; # [krita brushes, plugins, mashups]
+      flake = false;
+    }; # end of krita-jar
     # =====[nix defined neovim config]
     nvf = {
       url = "github:NotAShelf/nvf";
