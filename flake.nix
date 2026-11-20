@@ -8,7 +8,7 @@
   description = "My Nix within a Jar";
 
   # =-=-=-=[binary caches / substituters]
-  # not trusting
+  # not trusting, We host it.
   # =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=[OUTPUTS]=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
   outputs =
     {

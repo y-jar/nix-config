@@ -3,7 +3,7 @@
 #    :▓.:   ar <3
 # . ▀▀ : ╃
 # -=-=-=-=-=-=-=-=-=-=-=
-# goal: office: libreoffice + pandoc + projectlibre + jupyter.
+# goal: office: libreoffice + pandoc + projectlibre (jupyter comes from liijar/python).
 # -=-=-=-=-=-=-=-=-=-=-=
 {
   config,
@@ -25,7 +25,6 @@ in
       pkgs.texliveFull # texliveFull points to texlive.combined.scheme-full
       pkgs.pandoc # Conversion between documentation formats
       pkgs.projectlibre # Project-Management Software similar to MS-Project
-      pkgs.jupyter # Web-based notebook environment for interactive computing; mainly used for school and notetaking
     ]; # end of packages
   }; # end of config
 }

@@ -14,11 +14,11 @@
 let
   cfg = config.usrset.dev;
 
-  # per-sub-toggle toolchain buckets; the python bucket carries the fuller
-  # list (python3/uv/gcc + zlib/openssl/direnv)
+  # per-sub-toggle toolchain buckets; the python bucket carries the
+  # non-interpreter toolchain (uv/gcc + zlib/openssl/direnv); the shared
+  # interpreter + jupyter/data libs come from liijar/python.
   devPackages =
     lib.optionals (cfg.enable && cfg.python.enable) [
-      pkgs.python3 # python runtime
       pkgs.uv # rust based python package installer
       pkgs.gcc # compiler for native python deps
       pkgs.zlib # compression lib (native python deps)

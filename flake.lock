@@ -359,11 +359,11 @@
     "krita-jar": {
       "flake": false,
       "locked": {
-        "lastModified": 1794632200,
-        "narHash": "sha256-gPqRDEkjjsgBoAv2asTTYk9gbi19S2z57VdBHaDX4tE=",
+        "lastModified": 1794682518,
+        "narHash": "sha256-0VVGwMI+o1gSxa9FNKznL9XXi1IrScP9Tfw/jcYRTcw=",
         "owner": "y-jar",
         "repo": "krita-jar",
-        "rev": "45abc0d823ec62fcc5f55e8954e237ad46b175c7",
+        "rev": "04cb976a04a62528ddaecd2a33f947165f39a1f6",
         "type": "github"
       },
       "original": {
