@@ -111,7 +111,7 @@
     # [nixpkgs]
     nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
 
-    # [nixpkgs-unstable] pulls a newer opencode than stable ships (1.19 vs 1.15)
+    # [nixpkgs-unstable] newer than stable: opencode (1.19 vs 1.15), discord, vesktop
     nixpkgsUnstable.url = "github:nixos/nixpkgs/nixos-unstable";
 
     # [mangowm] wayland compositor (dwl-based) ships nixosModules.mango
