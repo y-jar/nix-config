@@ -69,6 +69,10 @@ let
       pkgs.blockbench # 3D model editor (mincraft)
     ]
 
+    ++ lib.optionals (cfg.enable) [
+      pkgs.gnome-sound-recorder # Simple and modern sound recorder
+    ]
+
     # [astronomy] ref: https://github.com/ryan4yin/nix-config
     ++ lib.optionals (cfg.enable && cfg.astronomy.enable) [
       pkgs.stellarium # planetarium
