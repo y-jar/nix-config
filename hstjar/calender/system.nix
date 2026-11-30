@@ -5,7 +5,7 @@
 # -=-=-=-=-=-=-=-=-=-=-=
 # goal: Host calender: system-level toggle sheet (sysset).
 # -=-=-=-=-=-=-=-=-=-=-=
-{...}: {
+{ ... }: {
   config = {
     system.stateVersion = "26.05"; # [first-install marker: do NOT bump]
     #            [system state version from first install]
@@ -14,8 +14,8 @@
     sysset = {
       # =============[users]
       mainUser = "jar";
-      users = ["jar"];
-      adminUsers = ["jar"];
+      users = [ "jar" ];
+      adminUsers = [ "jar" ];
       userDescriptions = {
         jar = "jar";
       };
@@ -128,6 +128,13 @@
             #   kvFixedMB = 0;
             #   kvMBPer1k = 46.08; # 9000MB weights + (131 * 46.08)MB KV ≈ 15036MB total VRAM... UHG
             # };
+            uncens-qwen3p59b = {
+              source = "hf.co/DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF:Q8_0";
+              num_ctx = 100000;
+              weightsMB = 10242;
+              kvFixedMB = 0;
+              kvMBPer1k = 36.86;
+            };
             qwen35-9b = {
               source = "qwen3.5:9b";
               num_ctx = 32768;
@@ -220,7 +227,7 @@
         mysql = {
           enable = true;
           flavor = "mysql"; # Oracle MySQL 8.x (pkgs.mysql84); switch to "mariadb" anytime
-          databases = ["bank"]; # CIT 244 banking project
+          databases = [ "bank" ]; # CIT 244 banking project
           users = [
             {
               name = "jar"; # unix-socket auth (no password) for the local Python app
@@ -232,7 +239,7 @@
           workbench = true; # mysql-workbench GUI (docs/screenshots)
           backup = {
             enable = true;
-            databases = ["bank"];
+            databases = [ "bank" ];
           }; # end of backup
         }; # end of mysql
       }; # end of server
