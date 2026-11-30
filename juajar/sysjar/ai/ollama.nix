@@ -328,6 +328,10 @@ in
         pkgs.gnugrep
         pkgs.gawk
       ];
+      environment = {
+        # The ollama CLI panics in envconfig.Models() without HOME.
+        HOME = "/var/lib/ollama-aliases";
+      };
       serviceConfig = {
         # The script polls up to 30 min for late-pulled sources. Keep it out of
         # switch-to-configuration: a oneshot here blocks nht/nhs on model changes.
@@ -359,7 +363,7 @@ in
           # Type=exec loaders pass through activating/restarting windows where
           # `systemctl is-active` is false even though a pull is in progress.
           tries=0
-          until "$OLLAMA_BIN" list 2>/dev/null | awk 'NR > 1 {print $1}' | grep -qxF "$source"; do
+          until "$OLLAMA_BIN" list | awk 'NR > 1 {print $1}' | grep -qxF "$source"; do
             tries=$((tries + 1))
             if [ "$tries" -ge 360 ]; then
               echo "skip (source not pulled after wait): $source"
@@ -464,6 +468,12 @@ in
         RestartSec = "5s";
       };
       script = ''
+        tries=0
+        until ${pkgs.ollama-cpu}/bin/ollama list >/dev/null 2>&1; do
+          tries=$((tries + 1))
+          [ "$tries" -ge 60 ] && exit 1
+          sleep 1
+        done
         ${lib.concatMapStringsSep "\n" (
           source: "${pkgs.ollama-cpu}/bin/ollama pull ${lib.escapeShellArg source}"
         ) activeCpuModels}
