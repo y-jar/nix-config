@@ -103,6 +103,9 @@
           rsakura = inputs.rsakura.packages.x86_64-linux.default; # nix shell ~/nix-config#rsakura
           nueon = inputs.nueon.packages.x86_64-linux.default; # nix build .#nueon
           nueon-bin = inputs.nueon.packages.x86_64-linux.nueon-bin; # nix build .#nueon-bin
+          vesktop-bin =
+            nixpkgs.legacyPackages.x86_64-linux.callPackage ./juajar/liijar/chatApps/vesktop-bin.nix
+              { }; # nix build .#vesktop-bin
         };
       };
     }; # end of flake outputs
@@ -111,7 +114,7 @@
     # [nixpkgs]
     nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
 
-    # [nixpkgs-unstable] newer than stable: opencode (1.19 vs 1.15), discord, vesktop
+    # [nixpkgs-unstable] newer than stable: opencode (1.19 vs 1.15), discord
     nixpkgsUnstable.url = "github:nixos/nixpkgs/nixos-unstable";
 
     # [mangowm] wayland compositor (dwl-based) ships nixosModules.mango
