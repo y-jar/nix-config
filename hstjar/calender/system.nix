@@ -124,7 +124,7 @@
           };
           qwen35-9b = {
             source = "hf.co/unsloth/Qwen3.5-9B-GGUF:UD-Q4_K_XL";
-            num_ctx = 32768;
+            num_ctx = 131072; # KV ~4.8GB at q4_0; weights ~6GB: still fits
           };
           gem4e2b = {
             source = "hf.co/unsloth/gemma-4-E2B-it-GGUF:Q4_K_M";
@@ -132,8 +132,8 @@
             target = "cpu"; # llama ngl=0
           };
         };
-        mainModel = "qwen3-coder"; # coding primary
-        smallModel = "gem4e2b";
+        mainModel = "qwen35-9b"; # fast, fully-GPU primary; coder/27B are optional
+        smallModel = null; # aux falls back to the main model (no duplicate load)
 
         host = "127.0.0.1"; # keep local backend private to this machine
         port = 11434;
