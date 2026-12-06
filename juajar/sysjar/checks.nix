@@ -84,7 +84,7 @@ let
   );
 
   # [ai models] aliases, nicknames, and the measured VRAM budget.
-  ai = s.ai.ollama;
+  ai = s.ai;
   validModelRef =
     m:
     builtins.match "hf\\.co/[^/]+/[^:]+(:.+)?$" m != null
@@ -92,25 +92,16 @@ let
   validNickname = n: builtins.match "[a-z0-9][a-z0-9._-]*" n != null;
   modelNames = lib.attrNames ai.models;
   displayNames = lib.mapAttrsToList (n: m: if m.display != null then m.display else n) ai.models;
-  gpuModels = lib.filterAttrs (_: m: m.target == "gpu") ai.models;
-  gpuModelNames = lib.attrNames gpuModels;
-  hasFootprint = m: m.weightsMB != null && m.kvMBPer1k != null;
-  withinBudget =
-    m:
-    (m.weightsMB + m.kvFixedMB + builtins.div (m.num_ctx + 999) 1000 * m.kvMBPer1k) <= ai.vramBudgetMB;
-  overBudget = builtins.filter (
-    n: hasFootprint gpuModels.${n} && !(withinBudget gpuModels.${n})
-  ) gpuModelNames;
   modelSourceList = lib.mapAttrsToList (_: m: m.source) ai.models;
   badRefs = builtins.filter (m: !(validModelRef m)) modelSourceList;
   badNames = builtins.filter (n: !(validNickname n)) modelNames;
   sourceCollisions = builtins.filter (n: builtins.elem n modelSourceList) modelNames;
   cpuModels = lib.filterAttrs (_: m: m.target == "cpu") ai.models;
+  badLlamaSources = builtins.filter (m: builtins.match "hf\\.co/.+" m == null) modelSourceList;
   resolves =
     ref:
     ref == null
     || builtins.hasAttr ref ai.models
-    || builtins.elem ref ai.activeModels
     || builtins.any (m: m.source == ref) (lib.attrValues ai.models);
 in
 {
@@ -147,18 +138,14 @@ in
       message = "sysset.ai.ollama.kvCache (${s.ai.ollama.kvCache}) requires flashAttention = true.";
     }
   ]
-  ++ lib.optionals (s.ai.enable && s.ai.ollama.enable) [
+  ++ lib.optionals s.ai.enable [
     {
-      assertion = ai.modelSet == "custom" -> ai.models != { };
-      message = "sysset.ai.ollama.modelSet is \"custom\" but models is empty.";
-    }
-    {
-      assertion = ai.modelSet != "custom" -> ai.models == { };
-      message = "sysset.ai.ollama.models is set but modelSet = \"${ai.modelSet}\"; set modelSet = \"custom\" to use it.";
+      assertion = ai.models != { };
+      message = "sysset.ai.models is empty.";
     }
     {
       assertion = badRefs == [ ];
-      message = "Invalid Ollama model source(s): ${lib.concatStringsSep ", " badRefs}. Use name:tag or hf.co/org/repo:QUANT.";
+      message = "Invalid model source(s): ${lib.concatStringsSep ", " badRefs}. Use hf.co/org/repo:QUANT or name:tag.";
     }
     {
       assertion = badNames == [ ];
@@ -173,28 +160,25 @@ in
       message = "Duplicate models display names: ${lib.concatStringsSep ", " displayNames}.";
     }
     {
-      assertion = ai.cpu.enable || lib.length (lib.attrNames cpuModels) == 0;
-      message = "models has target=\"cpu\" but sysset.ai.ollama.cpu.enable = false.";
+      assertion =
+        s.ai.llama.enable || lib.length (lib.attrNames cpuModels) == 0 || s.ai.ollama.cpu.enable;
+      message = "cpu-target models require sysset.ai.ollama.cpu.enable = true (or use the llama backend with ngl=0).";
     }
     {
-      assertion = overBudget == [ ];
-      message = "VRAM budget (${toString ai.vramBudgetMB}MB) exceeded for model(s): ${lib.concatStringsSep ", " overBudget}.";
-    }
-    {
-      assertion = ai.models == { } || !ai.syncModels;
-      message = "sysset.ai.ollama.syncModels = true would prune the generated aliases; set it to false when using `models`.";
+      assertion = !s.ai.llama.enable || badLlamaSources == [ ];
+      message = "llama.cpp requires hf.co/<org>/<repo>:<QUANT> sources; got: ${lib.concatStringsSep ", " badLlamaSources}.";
     }
     {
       assertion = resolves ai.smallModel;
-      message = "sysset.ai.ollama.smallModel is not a nickname, active model, or model source.";
+      message = "sysset.ai.smallModel is not a nickname or known source.";
     }
     {
       assertion = resolves ai.mainModel;
-      message = "sysset.ai.ollama.mainModel is not a nickname, active model, or model source.";
+      message = "sysset.ai.mainModel is not a nickname or known source.";
     }
     {
       assertion = ai.smallModel == null || ai.mainModel == null || ai.smallModel != ai.mainModel;
-      message = "sysset.ai.ollama.smallModel and mainModel must differ.";
+      message = "sysset.ai.smallModel and mainModel must differ.";
     }
   ];
 }

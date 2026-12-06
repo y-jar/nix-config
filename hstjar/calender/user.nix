@@ -145,12 +145,15 @@
     inputMethods.korean.enable = false; # sets korean input
     ai = {
       enable = aiEnable; # sets AI tools like opencode, llama.cpp
-      opencode.enable = true; # opencode CLI + GUI (keep even if local llama is off)
-      lmstudio.enable = true; # LM Studio (~2.3GiB) set false to save space
-      hermes = {
-        enable = false; # NousResearch agent harness (CLI/TUI) + config seed
-        desktop = false; # Hermes Desktop (Electron)
+      harnesses = {
+        opencode.enable = true; # opencode CLI + GUI
+        pi.enable = true; # Pi coding agent (earendil-works/pi)
+        herdr = {
+          enable = true; # Herdr TUI agent workspace
+          desktop = true; # Herdr desktop app + herdr-core
+        };
       };
+      lmstudio.enable = true; # LM Studio (~2.3GiB) set false to save space
     };
     dictation.enable = false; # push-to-talk dictation + meeting/VTT transcript (voxtype, F9)
     git.enable = true; # sets git

@@ -12,7 +12,8 @@
   mangoEnable,
   aiEnable,
   ...
-}: {
+}:
+{
   usrset = {
     name = "y-jar"; # [CHANGE THIS] for git
     email = "park.7qs@gmail.com"; # [CHANGE THIS] for git
@@ -79,7 +80,7 @@
       halloy.enable = true;
     };
 
-    espanso = import ../../juajar/data/espansoconf.nix {enable = true;}; # espanso text expander
+    espanso = import ../../juajar/data/espansoconf.nix { enable = true; }; # espanso text expander
     flatpak.enable = false;
     nautilus.enable = true;
     yazi.enable = true;
@@ -117,7 +118,7 @@
     inputMethods.korean.enable = false;
     ai = {
       enable = aiEnable; # sets AI tools like opencode, llama.cpp
-      opencode.enable = true; # opencode CLI + GUI (keep even if local llama is off)
+      harnesses.opencode.enable = true; # opencode CLI + GUI
       lmstudio.enable = false; # LM Studio (~2.3GiB) set false to save space
     };
     dictation.enable = false;

@@ -120,7 +120,7 @@
     inputMethods.korean.enable = false; # sets korean input
     ai = {
       enable = aiEnable; # sets AI tools like opencode, llama.cpp
-      opencode.enable = true; # opencode CLI + GUI (keep even if local llama is off)
+      harnesses.opencode.enable = true; # opencode CLI + GUI
       lmstudio.enable = false; # LM Studio (~2.3GiB) set false to save space
     };
     dictation.enable = false; # voxtype push-to-talk dictation + meeting/VTT transcript (F9)

@@ -36,23 +36,32 @@ in
       audioAddon = config.sysset.audio.addon.enable;
       autostart = config.sysset.autostart.commands;
       webapps = config.sysset.webapps; # browser-apps-as-desktop-apps (sysset.webapps)
-      # Guard the read-only option: it is only defined when Ollama is enabled.
+      # Which inference backend this host runs (shared port).
+      aiBackend = if config.sysset.ai.ollama.enable then "ollama" else "llama";
+      # Active source tags (ollama: pulled GPU set; llama: all declared sources).
       aiModels =
-        if config.sysset.ai.enable && config.sysset.ai.ollama.enable then
-          config.sysset.ai.ollama.activeModels
+        if config.sysset.ai.ollama.enable then
+          (if config.sysset.ai.enable then config.sysset.ai.ollama.activeModels else [ ])
         else
-          [ ];
-      aiContextLength = config.sysset.ai.ollama.contextLength; # Ollama context window
-      # Per-model definitions: nickname -> { alias, source, num_ctx, display, target }.
-      # liijar/ai/opencode.nix uses these for the main provider and limits.
+          lib.unique (lib.mapAttrsToList (_: model: model.source) config.sysset.ai.models);
+      aiContextLength = config.sysset.ai.ollama.contextLength;
+      # Per-model definitions: nickname -> { alias, source, num_ctx, display, target, moe, ... }.
       aiModelDefs = lib.mapAttrs (name: model: {
         alias = name;
-        inherit (model) source num_ctx target;
+        inherit (model)
+          source
+          num_ctx
+          target
+          moe
+          nCpuMoe
+          hfFile
+          ;
         display = if model.display != null then model.display else name;
-      }) config.sysset.ai.ollama.models;
-      aiSmallModel = config.sysset.ai.ollama.smallModel;
-      aiMainModel = config.sysset.ai.ollama.mainModel;
+      }) config.sysset.ai.models;
+      aiSmallModel = config.sysset.ai.smallModel;
+      aiMainModel = config.sysset.ai.mainModel;
       aiCpuPort = config.sysset.ai.ollama.cpu.port;
+      aiPort = config.sysset.ai.port;
     };
 
     # [user -> system] nvf: sysjar/nvf. syncthing: sysjar/syncthing (runs as mainUser).
@@ -62,8 +71,6 @@ in
     sysset.opentabletdriver.enable = lib.any (t: t.enable && t.driver == "opentabletdriver") (
       lib.attrValues u.usrset.tablets
     );
-    # Hermes: the user toggle drives the system-side config seed.
-    sysset.ai.hermes.enable = u.usrset.ai.hermes.enable;
     # electron-based editors (vscodium/obsidian) pull an EOL insecure electron;
     # surface it so sysjar/nix can permit it only on the hosts that use one.
     sysset.usesElectronEditor = u.usrset.editors.vscodium.enable || u.usrset.editors.obsidian.enable;

@@ -154,16 +154,19 @@
     inputMethods.korean.enable = false; # ~100mib - fcitx5 + Hangul
     ai = {
       enable = aiEnable; # sets AI tools like opencode, llama.cpp
-      opencode.enable = true; # opencode CLI + GUI (keep even if local llama is off)
-      lmstudio.enable = true; # LM Studio (~2.3GiB) set false to save space
-      # Hermes Agent (NousResearch): an alternative agent harness, packaged by
-      # its own flake. The system side seeds ~/.hermes/config.yaml once (points
-      # at the local Ollama backend with the main alias and its num_ctx) and
-      # never overwrites it, so `hermes model` can change it afterwards.
-      hermes = {
-        enable = false; # CLI/TUI + one-time config seed
-        desktop = false; # Electron app (requires enable = true)
+      # Agent harnesses (all share the same local model backend):
+      #   opencode: coding agent (config generated)
+      #   pi:       minimal agent harness (models.json generated)
+      #   herdr:    TUI workspace that runs agent CLIs (no model config)
+      harnesses = {
+        opencode.enable = true;
+        pi.enable = false;
+        herdr = {
+          enable = false; # TUI/runtime
+          desktop = false; # desktop app + herdr-core (prebuilt)
+        };
       };
+      lmstudio.enable = true; # LM Studio (~2.3GiB) set false to save space
     };
     dictation.enable = false; # voxtype push-to-talk dictation + meeting/VTT transcript (F9)
     # [vpn] launch apps outside the Mullvad tunnel. Enable the shims first,

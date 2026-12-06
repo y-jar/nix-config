@@ -89,75 +89,40 @@
       ai = {
         enable = true; # sets AI tools (opencode, llama.cpp, ollama)
         llama = {
-          enable = false; # local llama.cpp (kept available but disabled on this host)
-          gpu = "rocm"; # llama.cpp backend: rocm (AMD) | cuda (NVIDIA) | cpu
+          enable = true; # llama.cpp router backend (Qwen4 n-cpu-moe)
+          gpu = "rocm";
         };
         ollama = {
-          enable = true; # Ollama backend (multi-GPU)
-          gpu = "rocm"; # Ollama backend: rocm (AMD) | cuda (NVIDIA) | vulkan | cpu
-          modelSet = "custom"; # small | medium | large | custom
-          # Global default only; each models entry bakes its own num_ctx
-          # into a `FROM <source> + PARAMETER num_ctx` wrapper.  32768 is the
-          # safe default for models without an alias.
+          enable = false; # migrated to llama.cpp; kept for reference
+          gpu = "rocm";
           contextLength = 32768;
-          keepAlive = "30m"; # keep the main model resident between agent turns
-          maxLoadedModels = 1; # never let a second model evict the main one
-          numParallel = 1; # each extra slot doubles KV-cache VRAM
-          flashAttention = true; # required for quantized KV cache
-          kvCache = "q4_0"; # ~4x smaller KV cache; q8_0@64k is an A/B candidate
-          # Prefer UUIDs from `rocminfo`; currently only the 9070 XT is installed.
-          # Append the 9060 XT UUID here after it is moved into this machine.
+          keepAlive = "30m";
+          maxLoadedModels = 1;
+          numParallel = 1;
+          flashAttention = true;
+          kvCache = "q4_0";
           devices = "GPU-6a91c53ed47a63c3"; # exclude Granite Ridge iGPU
-          syncModels = false; # one-time prune already done; aliases must survive
-          autoPrune = false; # remove sources/aliases not declared in `models`
+        };
 
-          # Per-model context wrappers.  The nickname is the Ollama tag and the
-          # opencode model id (`<nickname>:latest`); display defaults to it.
-          models = {
-            gem4-26b = {
-              source = "hf.co/unsloth/gemma-4-26B-A4B-it-GGUF:UD-IQ4_XS";
-              num_ctx = 131072; # 13.6GB + ~0.8GB KV @128k: main model
-              weightsMB = 13600;
-              kvFixedMB = 56;
-              kvMBPer1k = 5.76;
-            };
-            # qwen3-27b = {
-            #   source = "hf.co/byteshape/Qwen3.8-27B-GGUF:IQ3_S";
-            #   num_ctx = 128000;
-            #   weightsMB = 9000;
-            #   kvFixedMB = 0;
-            #   kvMBPer1k = 46.08; # 9000MB weights + (131 * 46.08)MB KV ≈ 15036MB total VRAM... UHG
-            # };
-            uncens-qwen3p59b = {
-              source = "hf.co/DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF:Q8_0";
-              num_ctx = 100000;
-              weightsMB = 10242;
-              kvFixedMB = 0;
-              kvMBPer1k = 36.86;
-            };
-            qwen35-9b = {
-              source = "qwen3.5:9b";
-              num_ctx = 32768;
-              weightsMB = 6600;
-              kvFixedMB = 0;
-              kvMBPer1k = 36.86;
-            };
-            gem4e2b = {
-              source = "hf.co/unsloth/gemma-4-E2B-it-GGUF:Q4_K_M";
-              num_ctx = 32768;
-              target = "cpu"; # sidecar; keeps the 26B resident on the GPU
-            };
+        models = {
+          qwen4-35b = {
+            source = "hf.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF:Q4_K_M";
+            num_ctx = 131072; # KV ~2.95GB; weights are the constraint
+            moe = true; # experts in RAM, attention/KV on GPU
+            nCpuMoe = 32; # tune with jai inspect / llama logs
           };
-          mainModel = "gem4-26b";
-          smallModel = "gem4e2b"; # opencode small_model + explore subagent
-
-          vramBudgetMB = 15000; # 16GB card minus compositor/compute headroom
-
-          # CPU sidecar for the small model (separate store, separate port).
-          cpu = {
-            enable = true;
+          qwen35-9b = {
+            source = "hf.co/unsloth/Qwen3.5-9B-GGUF:UD-Q4_K_XL";
+            num_ctx = 32768;
+          };
+          gem4e2b = {
+            source = "hf.co/unsloth/gemma-4-E2B-it-GGUF:Q4_K_M";
+            num_ctx = 32768;
+            target = "cpu"; # llama ngl=0
           };
         };
+        mainModel = "qwen4-35b";
+        smallModel = "gem4e2b";
 
         host = "127.0.0.1"; # keep local backend private to this machine
         port = 11434;

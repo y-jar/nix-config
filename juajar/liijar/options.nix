@@ -70,10 +70,18 @@ in
         };
         description = "Browser-apps-as-desktop-apps definitions ({ enable, apps }), same shape as sysset.webapps.";
       };
+      aiBackend = lib.mkOption {
+        type = lib.types.enum [
+          "ollama"
+          "llama"
+        ];
+        default = "ollama";
+        description = "Active local inference backend (filled by bridge on NixOS).";
+      };
       aiModels = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];
-        description = "Active Ollama model tags for the host (filled by bridge on NixOS).";
+        description = "Active model sources for the host (filled by bridge on NixOS).";
       };
       aiContextLength = lib.mkOption {
         type = lib.types.int;
@@ -105,13 +113,28 @@ in
                   "gpu"
                   "cpu"
                 ];
-                description = "Ollama instance that serves the model.";
+                description = "Engine that serves the model.";
+              };
+              moe = lib.mkOption {
+                type = lib.types.bool;
+                default = false;
+                description = "llama.cpp: keep MoE experts on CPU (n-cpu-moe).";
+              };
+              nCpuMoe = lib.mkOption {
+                type = lib.types.int;
+                default = 32;
+                description = "llama.cpp n-cpu-moe value.";
+              };
+              hfFile = lib.mkOption {
+                type = lib.types.nullOr lib.types.str;
+                default = null;
+                description = "llama.cpp hf-file override.";
               };
             };
           }
         );
         default = { };
-        description = "Per-model definitions for opencode (filled by bridge on NixOS).";
+        description = "Per-model definitions for opencode/Pi (filled by bridge on NixOS).";
       };
       aiSmallModel = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
@@ -127,6 +150,11 @@ in
         type = lib.types.port;
         default = 11435;
         description = "CPU sidecar Ollama port (filled by bridge).";
+      };
+      aiPort = lib.mkOption {
+        type = lib.types.port;
+        default = 11434;
+        description = "Active local inference port (filled by bridge).";
       };
     };
 
@@ -449,20 +477,23 @@ in
       korean.enable = lib.mkEnableOption "korean input (fcitx5 + hangul)";
     };
     ai = {
-      enable = lib.mkEnableOption "ai tools (lm studio + opencode)";
-      opencode.enable = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Install opencode (CLI + desktop GUI) + write its config. On by default when ai.enable";
+      enable = lib.mkEnableOption "ai tools (opencode, pi, herdr, lm studio)";
+      harnesses = {
+        opencode.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Install opencode (CLI + desktop GUI) and write its config.";
+        };
+        pi.enable = lib.mkEnableOption "Pi coding agent (earendil-works/pi) + models.json";
+        herdr = {
+          enable = lib.mkEnableOption "Herdr TUI (herdrdev/herdr), an agent workspace";
+          desktop = lib.mkEnableOption "Herdr desktop app + herdr-core (prebuilt, x86_64-linux)";
+        };
       };
       lmstudio.enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
         description = "Install LM Studio (~2.3GiB). Disable to keep opencode only";
-      };
-      hermes = {
-        enable = lib.mkEnableOption "Hermes Agent CLI/TUI (NousResearch) + seed ~/.hermes/config.yaml";
-        desktop = lib.mkEnableOption "Hermes Desktop (Electron; requires hermes.enable)";
       };
     };
     git.enable = lib.mkOption {

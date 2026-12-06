@@ -113,12 +113,15 @@
     inputMethods.korean.enable = false;
     ai = {
       enable = aiEnable; # sets AI tools like opencode, llama.cpp
-      opencode.enable = true; # opencode (NON-local models only)
-      lmstudio.enable = false; # no LM Studio (saves ~2.3GiB)
-      hermes = {
-        enable = false; # NousResearch agent harness; full docs in 0_TEMPLATE
-        desktop = false;
+      harnesses = {
+        opencode.enable = true; # coding agent
+        pi.enable = false; # Pi harness (full docs in 0_TEMPLATE)
+        herdr = {
+          enable = false; # Herdr TUI workspace
+          desktop = false; # Herdr desktop app
+        };
       };
+      lmstudio.enable = false; # no LM Studio (saves ~2.3GiB)
     };
     dictation.enable = false;
     # [vpn] apps outside Mullvad: set bypassEnable = true, then list packages

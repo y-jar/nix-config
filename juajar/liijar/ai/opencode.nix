@@ -24,10 +24,11 @@ let
 
   json = pkgs.formats.json { };
 
-  # [ollama] model tags + context window are facts the bridge fills from sysset.ai
-  # (usrset.system.*), so the opencode limits can never drift from what Ollama serves.
-  aiAliases = usrset.system.aiModelDefs or { };
+  # [models] facts from the bridge; the active backend picks the provider.
+  aiDefs = usrset.system.aiModelDefs or { };
+  aiBackend = usrset.system.aiBackend or "ollama";
   aiSmallModel = usrset.system.aiSmallModel or null;
+  aiPort = usrset.system.aiPort or 11434;
 
   ollamaModelTags =
     if (usrset.system.aiModels or [ ]) == [ ] then
@@ -38,9 +39,9 @@ let
     else
       usrset.system.aiModels;
 
-  ollamaContext = usrset.system.aiContextLength or 8192;
+  ollamaContext = usrset.system.aiContextLength or 32768;
 
-  # Raw source tags: the debug provider, and the fallback when no aliases exist.
+  # Raw source tags (fallback when no defs exist).
   rawOllamaModels = lib.listToAttrs (
     map (
       model:
@@ -56,52 +57,50 @@ let
     ) ollamaModelTags
   );
 
-  # Aliases are the normal model list. The key is `<nickname>:latest` (the real
-  # Ollama tag); `name` is the short user-facing string. `input` reserves 1024
-  # tokens of the context for output so compaction does not fire early.
-  modelsForTarget =
-    target:
-    lib.listToAttrs (
-      lib.mapAttrsToList (
-        nickname: alias:
-        lib.nameValuePair "${nickname}:latest" {
-          name = alias.display;
-          tool_call = true;
-          limit = {
-            context = alias.num_ctx;
-            input = alias.num_ctx - 1024;
-            output = 8192;
-          };
-        }
-      ) (lib.filterAttrs (_: alias: alias.target == target) aiAliases)
-    );
+  entryFor =
+    keyOf: nickname: model:
+    lib.nameValuePair (keyOf nickname) {
+      name = model.display;
+      tool_call = true;
+      limit = {
+        context = model.num_ctx;
+        input = model.num_ctx - 1024;
+        output = 8192;
+      };
+    };
 
-  gpuAliasModels = modelsForTarget "gpu";
-  cpuAliasModels = modelsForTarget "cpu";
+  llamaModels = lib.listToAttrs (lib.mapAttrsToList (entryFor (n: n)) aiDefs);
+  gpuAliasModels = lib.listToAttrs (
+    lib.mapAttrsToList (entryFor (n: "${n}:latest")) (lib.filterAttrs (_: m: m.target == "gpu") aiDefs)
+  );
+  cpuAliasModels = lib.listToAttrs (
+    lib.mapAttrsToList (entryFor (n: "${n}:latest")) (lib.filterAttrs (_: m: m.target == "cpu") aiDefs)
+  );
 
-  aliasForSource = source: lib.filterAttrs (_: alias: alias.source == source) aiAliases;
+  aliasForSource = source: lib.filterAttrs (_: model: model.source == source) aiDefs;
 
   resolveModelId =
     ref:
     if ref == null then
       null
-    else if builtins.hasAttr ref aiAliases then
-      let
-        alias = aiAliases.${ref};
-      in
-      "${if alias.target == "cpu" then "ollama-cpu" else "ollama"}/${ref}:latest"
     else
       let
-        matches = aliasForSource ref;
+        nickname =
+          if builtins.hasAttr ref aiDefs then
+            ref
+          else
+            let
+              matches = aliasForSource ref;
+            in
+            if matches == { } then null else builtins.head (lib.attrNames matches);
+        model = if nickname == null then null else aiDefs.${nickname};
       in
-      if matches == { } then
-        "ollama/${ref}"
+      if nickname == null then
+        if aiBackend == "llama" then "llama/${ref}" else "ollama/${ref}"
+      else if aiBackend == "llama" then
+        "llama/${nickname}"
       else
-        let
-          nickname = builtins.head (lib.attrNames matches);
-          alias = aiAliases.${nickname};
-        in
-        "${if alias.target == "cpu" then "ollama-cpu" else "ollama"}/${nickname}:latest";
+        "${if model.target == "cpu" then "ollama-cpu" else "ollama"}/${nickname}:latest";
 
   smallModelId = resolveModelId aiSmallModel;
 
@@ -119,37 +118,6 @@ let
 
     # provider settings
     provider = {
-      llama = {
-        npm = "@ai-sdk/openai-compatible";
-        name = "llama.cpp (local)";
-        options = {
-          baseURL = "http://localhost:11434/v1";
-        }; # end of options
-        models = {
-          "qwen3.5-9b" = {
-            name = "Qwen3.5 9B";
-            tool_call = true;
-          }; # end of qwen3.5-9b
-        }; # end of models
-      }; # end of llama
-      ollama = {
-        npm = "@ai-sdk/openai-compatible";
-        name = "Ollama (local)";
-        options = {
-          baseURL = "http://localhost:11434/v1";
-        }; # end of options
-        models = if gpuAliasModels != { } then gpuAliasModels else rawOllamaModels;
-      }; # end of ollama
-      # Raw source tags, kept for debugging pulls/quant behavior. Aliases are
-      # the normal list; these are the un-aliased tags exactly as Ollama sees them.
-      ollama-debug = {
-        npm = "@ai-sdk/openai-compatible";
-        name = "Ollama (raw tags)";
-        options = {
-          baseURL = "http://localhost:11434/v1";
-        }; # end of options
-        models = rawOllamaModels;
-      }; # end of ollama-debug
       lmstudio = {
         npm = "@ai-sdk/openai-compatible";
         name = "LM Studio (local)";
@@ -230,7 +198,35 @@ let
         };
       }; # end of opencode-go provider
     }
-    // lib.optionalAttrs (cpuAliasModels != { }) {
+    // lib.optionalAttrs (aiBackend == "llama") {
+      llama = {
+        npm = "@ai-sdk/openai-compatible";
+        name = "llama.cpp (local)";
+        options = {
+          baseURL = "http://localhost:${toString aiPort}/v1";
+        }; # end of options
+        models = if llamaModels != { } then llamaModels else rawOllamaModels;
+      }; # end of llama
+    }
+    // lib.optionalAttrs (aiBackend == "ollama") {
+      ollama = {
+        npm = "@ai-sdk/openai-compatible";
+        name = "Ollama (local)";
+        options = {
+          baseURL = "http://localhost:${toString aiPort}/v1";
+        }; # end of options
+        models = if gpuAliasModels != { } then gpuAliasModels else rawOllamaModels;
+      }; # end of ollama
+      ollama-debug = {
+        npm = "@ai-sdk/openai-compatible";
+        name = "Ollama (raw tags)";
+        options = {
+          baseURL = "http://localhost:${toString aiPort}/v1";
+        }; # end of options
+        models = rawOllamaModels;
+      }; # end of ollama-debug
+    }
+    // lib.optionalAttrs (aiBackend == "ollama" && cpuAliasModels != { }) {
       # CPU sidecar for small models; keeps the main model's VRAM untouched.
       ollama-cpu = {
         npm = "@ai-sdk/openai-compatible";
@@ -507,7 +503,7 @@ let
 in
 {
   config = {
-    files = lib.mkIf (hjm.enable && hjm.opencode.enable) (
+    files = lib.mkIf (hjm.enable && hjm.harnesses.opencode.enable) (
       {
         ".config/opencode/opencode.json".source = json.generate "opencode.json" (
           { "$schema" = "https://opencode.ai/config.json"; } // settings

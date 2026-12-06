@@ -106,7 +106,19 @@
           vesktop-bin =
             nixpkgs.legacyPackages.x86_64-linux.callPackage ./juajar/liijar/chatApps/vesktop-bin.nix
               { }; # nix build .#vesktop-bin
+          jai = nixpkgs.legacyPackages.x86_64-linux.callPackage ./jai { }; # nix build .#jai
+          herdr-desktop =
+            nixpkgs.legacyPackages.x86_64-linux.callPackage ./juajar/liijar/ai/herdr-desktop.nix
+              { }; # nix build .#herdr-desktop
         };
+      };
+
+      apps.x86_64-linux.update-herdr-desktop = {
+        type = "app";
+        program = "${
+          nixpkgs.legacyPackages.x86_64-linux.callPackage ./juajar/liijar/ai/update-herdr-desktop.nix { }
+        }/bin/update-herdr-desktop"; # nix run .#update-herdr-desktop
+        meta.description = "Update the pinned Herdr desktop app + core (stable channel)";
       };
     }; # end of flake outputs
   # =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=[INPUTS]=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -179,10 +191,16 @@
     # [hjem] THE user backend (home-manager is gone) [https://github.com/feel-co/hjem]
     hjem.url = "github:feel-co/hjem";
 
-    # [hermes-agent] NousResearch agent harness (CLI/TUI + desktop). Upstream
-    # ships its own flake (packages + modules). No nixpkgs.follows on purpose:
-    # its uv2nix lock is built against its own nixpkgs.
-    hermes-agent.url = "github:NousResearch/hermes-agent";
+    # [pi] minimal agent harness (TUI/CLI) with its own flake + model catalog.
+    pi = {
+      url = "github:earendil-works/pi/stable";
+    }; # end of pi
+
+    # [herdr] terminal workspace for coding agents (TUI/runtime). No
+    # nixpkgs.follows: it pins its own Rust toolchain + nixpkgs.
+    herdr = {
+      url = "github:herdrdev/herdr";
+    }; # end of herdr
 
     # [authentik-nix] self-hosted SSO IdP (for outline + future apps)
     # NOTE: no nixpkgs.follows on purpose: upstream pins its own nixpkgs because

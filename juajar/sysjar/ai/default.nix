@@ -3,11 +3,13 @@
 #    :▓.:   ar <3
 # . ▀▀ : ╃
 # -=-=-=-=-=-=-=-=-=-=-=
-# goal: AI backend entry: shared options + one file per backend.
+# goal: AI backend entry: shared model registry + one file per backend.
 # -=-=-=-=-=-=-=-=-=-=-=
-#   ./ollama.nix    sysset.ai.ollama.*   (services.ollama)
-#   ./llama-cpp.nix sysset.ai.llama.*    (services.llama-cpp)
-#   ./models.nix    shared model registry (imported, not a module)
+#   ./ollama.nix    sysset.ai.ollama.*   (services.ollama, backend "ollama")
+#   ./llama-cpp.nix sysset.ai.llama.*    (services.llama-cpp, backend "llama")
+#
+# `sysset.ai.models` is backend-agnostic: the active backend consumes it.
+# Prefer hf.co/<org>/<repo>:<QUANT> sources so llama.cpp can pull them too.
 {
   config,
   lib,
@@ -19,21 +21,92 @@
   imports = [
     ./ollama.nix
     ./llama-cpp.nix
-    ./hermes.nix
   ];
 
   options.sysset.ai = {
     enable = lib.mkEnableOption "Enable AI tools (opencode / llama.cpp / ollama / webui)";
+
     port = lib.mkOption {
       type = lib.types.port;
       default = 11434;
-      description = "Port for the local AI backend API";
+      description = "Port for the local AI backend API (shared by ollama and llama.cpp; only one backend is enabled at a time).";
     };
     host = lib.mkOption {
       type = lib.types.str;
       default = "0.0.0.0";
-      description = "Address the local AI backend binds. Use 127.0.0.1 to keep it private to this machine";
+      description = "Address the local AI backend binds. Use 127.0.0.1 to keep it private.";
     };
+
+    models = lib.mkOption {
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options = {
+            source = lib.mkOption {
+              type = lib.types.str;
+              description = "Model source. Prefer `hf.co/<org>/<repo>:<QUANT>` so both ollama and llama.cpp can pull it.";
+            };
+            num_ctx = lib.mkOption {
+              type = lib.types.int;
+              description = "Context length for this model.";
+            };
+            target = lib.mkOption {
+              type = lib.types.enum [
+                "gpu"
+                "cpu"
+              ];
+              default = "gpu";
+              description = "gpu = main engine; cpu = ollama CPU sidecar or llama.cpp ngl=0.";
+            };
+            moe = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "llama.cpp: keep the MoE expert layers on CPU (n-cpu-moe) and attention/KV on the GPU.";
+            };
+            nCpuMoe = lib.mkOption {
+              type = lib.types.int;
+              default = 32;
+              description = "llama.cpp --n-cpu-moe value (number of MoE layers with experts in RAM). Only used when moe = true.";
+            };
+            hfFile = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "llama.cpp hf-file override for repos whose filename does not contain the quant tag.";
+            };
+            display = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "User-facing name in opencode/Pi. Defaults to the nickname.";
+            };
+          };
+        }
+      );
+      default = {
+        # Compatibility default for hosts that enable a local backend without
+        # declaring their own set (matches the old llamaPresets default).
+        qwen35-9b = {
+          source = "hf.co/unsloth/Qwen3.5-9B-GGUF:UD-Q4_K_XL";
+          num_ctx = 32768;
+        };
+      };
+      description = ''
+        Backend-agnostic model set. The attribute name is the nickname (also the
+        ollama tag / llama alias). The active backend pulls its sources and
+        exposes them; opencode/Pi read the same list. At most one of
+        `ollama.enable` or `llama.enable` should be true.
+      '';
+    };
+
+    mainModel = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Nickname of the primary model (used as the Pi/opencode default).";
+    };
+    smallModel = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Nickname of the small/aux model (opencode small_model + explore).";
+    };
+
     webui = {
       enable = lib.mkEnableOption "Open WebUI browser-based chat interface for the local backend";
       port = lib.mkOption {
@@ -44,18 +117,29 @@
     }; # end of webui options
   }; # end of ai options
 
-  # Open WebUI (optional, needs a local backend; connects to it on localhost)
-  config = lib.mkIf (config.sysset.ai.enable && config.sysset.ai.webui.enable) {
-    services.open-webui = {
-      enable = true;
-      host = "0.0.0.0";
-      port = config.sysset.ai.webui.port;
-      openFirewall = true;
-      environment = {
-        OPENAI_API_BASE_URL = "http://127.0.0.1:${toString config.sysset.ai.port}/v1";
-        OPENAI_API_KEY = "local-backend"; # local backend accepts any API key
-        WEBUI_AUTH = "true";
-      };
-    }; # end of open-webui config
-  }; # end of webui config
+  config = lib.mkMerge [
+    # Only one inference backend may bind the shared port.
+    (lib.mkIf config.sysset.ai.enable {
+      assertions = [
+        {
+          assertion = !(config.sysset.ai.ollama.enable && config.sysset.ai.llama.enable);
+          message = "sysset.ai.ollama.enable and sysset.ai.llama.enable cannot both be true (shared port).";
+        }
+      ];
+    })
+    # Open WebUI (optional, needs a local backend; connects to it on localhost)
+    (lib.mkIf (config.sysset.ai.enable && config.sysset.ai.webui.enable) {
+      services.open-webui = {
+        enable = true;
+        host = "0.0.0.0";
+        port = config.sysset.ai.webui.port;
+        openFirewall = true;
+        environment = {
+          OPENAI_API_BASE_URL = "http://127.0.0.1:${toString config.sysset.ai.port}/v1";
+          OPENAI_API_KEY = "local-backend"; # local backend accepts any API key
+          WEBUI_AUTH = "true";
+        };
+      }; # end of open-webui config
+    })
+  ]; # end of ai config
 }
