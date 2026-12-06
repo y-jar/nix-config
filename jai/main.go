@@ -140,7 +140,10 @@ type ollamaPS struct {
 
 type openAIModels struct {
 	Data []struct {
-		ID string `json:"id"`
+		ID     string `json:"id"`
+		Status struct {
+			Value string `json:"value"`
+		} `json:"status"`
 	} `json:"data"`
 }
 
@@ -156,29 +159,35 @@ func ollamaNames(port int) (map[string]bool, error) {
 	return m, nil
 }
 
-func llamaNames(port int) (map[string]bool, error) {
-	var t openAIModels
-	if err := getJSON(host(port)+"/v1/models", &t); err != nil {
-		return nil, err
-	}
-	m := map[string]bool{}
-	for _, x := range t.Data {
-		m[x.ID] = true
-	}
-	return m, nil
-}
-
-func pulled(c Config) (map[string]bool, error) {
+// statuses maps model id -> the engine's status. llama.cpp reports
+// loaded/loading/unloaded; ollama only reports what is installed ("pulled").
+func statuses(c Config) (map[string]string, error) {
+	m := map[string]string{}
 	if c.Backend == "llama" {
-		return llamaNames(c.Port)
+		var t openAIModels
+		if err := getJSON(host(c.Port)+"/v1/models", &t); err != nil {
+			return nil, err
+		}
+		for _, x := range t.Data {
+			v := x.Status.Value
+			if v == "" {
+				v = "unloaded"
+			}
+			m[x.ID] = v
+		}
+		return m, nil
 	}
-	m, err := ollamaNames(c.Port)
+	names, err := ollamaNames(c.Port)
 	if err != nil {
 		return nil, err
 	}
-	m2, _ := ollamaNames(c.CpuPort)
-	for k := range m2 {
-		m[k] = true
+	for k := range names {
+		m[k] = "pulled"
+	}
+	if cpu, err := ollamaNames(c.CpuPort); err == nil {
+		for k := range cpu {
+			m[k] = "pulled"
+		}
 	}
 	return m, nil
 }
@@ -204,18 +213,22 @@ func yes(s string) string {
 // ---------------- commands ----------------
 
 func cmdModels(c Config) {
-	have, err := pulled(c)
+	st, err := statuses(c)
 	if err != nil {
 		fmt.Printf("servers offline (%v)\n", err)
 	}
 	fmt.Printf("backend=%s  port=%d\n", c.Backend, c.Port)
-	fmt.Printf("%-22s %-8s %-7s %-6s %s\n", "NICKNAME", "CTX", "TARGET", "MOE", "PULLED")
+	fmt.Printf("%-22s %-8s %-7s %-6s %s\n", "NICKNAME", "CTX", "TARGET", "MOE", "STATUS")
 	for _, m := range c.Models {
 		id := m.Nickname
 		if c.Backend != "llama" {
 			id = m.Nickname + ":latest"
 		}
-		fmt.Printf("%-22s %-8d %-7s %-6s %s\n", m.Nickname, m.NumCtx, m.Target, yes(fmt.Sprint(m.Moe)), yes(fmt.Sprint(have[id])))
+		status := st[id]
+		if status == "" {
+			status = "missing"
+		}
+		fmt.Printf("%-22s %-8d %-7s %-6s %s\n", m.Nickname, m.NumCtx, m.Target, yes(fmt.Sprint(m.Moe)), status)
 	}
 }
 
@@ -226,9 +239,16 @@ func cmdPS(c Config) {
 			fmt.Fprintf(os.Stderr, "llama: %v\n", err)
 			os.Exit(1)
 		}
-		fmt.Printf("%-24s %s\n", "MODEL", "SERVER")
+		fmt.Printf("%-24s %-10s %s\n", "MODEL", "SERVER", "STATUS")
 		for _, x := range t.Data {
-			fmt.Printf("%-24s llama:%d\n", x.ID, c.Port)
+			v := x.Status.Value
+			if v == "" {
+				v = "unloaded"
+			}
+			if v == "unloaded" {
+				continue
+			}
+			fmt.Printf("%-24s %-10s %s\n", x.ID, fmt.Sprintf("llama:%d", c.Port), v)
 		}
 		return
 	}
@@ -775,7 +795,7 @@ func cmdTUI(c Config) {
 	}()
 	draw := func() {
 		fmt.Print("\033[H\033[J")
-		have, _ := pulled(c)
+		st, _ := statuses(c)
 		fmt.Printf("jai  backend=%s  %s              (q to quit)\n", c.Backend, time.Now().Format("15:04:05"))
 		fmt.Println(strings.Repeat("─", 72))
 		fmt.Printf("%-22s %-7s %-6s %-8s %s\n", "NICKNAME", "TARGET", "MOE", "CTX", "STATUS")
@@ -784,11 +804,11 @@ func cmdTUI(c Config) {
 			if c.Backend != "llama" {
 				id = m.Nickname + ":latest"
 			}
-			st := "missing"
-			if have[id] {
-				st = "pulled"
+			status := st[id]
+			if status == "" {
+				status = "missing"
 			}
-			fmt.Printf("%-22s %-7s %-6s %-8d %s\n", m.Nickname, m.Target, yes(fmt.Sprint(m.Moe)), m.NumCtx, st)
+			fmt.Printf("%-22s %-7s %-6s %-8d %s\n", m.Nickname, m.Target, yes(fmt.Sprint(m.Moe)), m.NumCtx, status)
 		}
 		fmt.Println(strings.Repeat("─", 72))
 		if c.Backend == "ollama" {
