@@ -105,11 +105,17 @@
         };
 
         models = {
+          qwen3-coder = {
+            source = "hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:UD-Q4_K_XL";
+            num_ctx = 131072; # KV ~3.5GB at q4_0; weights are the constraint
+            moe = true; # experts in RAM, attention/KV on GPU
+            nCpuMoe = 40; # of 48 layers; tune with jai / llama logs
+          };
           qwen4-35b = {
             source = "hf.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF:Q4_K_M";
             num_ctx = 131072; # KV ~2.95GB; weights are the constraint
             moe = true; # experts in RAM, attention/KV on GPU
-            nCpuMoe = 32; # tune with jai inspect / llama logs
+            nCpuMoe = 32; # secondary/experimental (uncensored general model)
           };
           qwen35-9b = {
             source = "hf.co/unsloth/Qwen3.5-9B-GGUF:UD-Q4_K_XL";
@@ -121,7 +127,7 @@
             target = "cpu"; # llama ngl=0
           };
         };
-        mainModel = "qwen4-35b";
+        mainModel = "qwen3-coder"; # coding primary
         smallModel = "gem4e2b";
 
         host = "127.0.0.1"; # keep local backend private to this machine
