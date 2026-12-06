@@ -67,6 +67,11 @@
               default = 32;
               description = "llama.cpp --n-cpu-moe value (number of MoE layers with experts in RAM). Only used when moe = true.";
             };
+            ngl = lib.mkOption {
+              type = lib.types.nullOr lib.types.int;
+              default = null;
+              description = "llama.cpp --gpu-layers for dense models that should spill: the KV cache plus this many layers stay on the GPU, the rest in RAM. Ignored for MoE (nCpuMoe) and cpu targets.";
+            };
             hfFile = lib.mkOption {
               type = lib.types.nullOr lib.types.str;
               default = null;

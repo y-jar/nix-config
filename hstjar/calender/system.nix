@@ -111,6 +111,11 @@
             moe = true; # experts in RAM, attention/KV on GPU
             nCpuMoe = 40; # of 48 layers; tune with jai / llama logs
           };
+          qwen3p8-27b = {
+            source = "hf.co/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL";
+            num_ctx = 131072; # dense: KV ~9.6GB at q4_0, so it spills
+            ngl = 12; # 12/65 layers + KV on GPU; the rest in RAM
+          };
           qwen4-35b = {
             source = "hf.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF:Q4_K_M";
             num_ctx = 131072; # KV ~2.95GB; weights are the constraint

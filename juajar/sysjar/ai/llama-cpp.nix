@@ -72,6 +72,9 @@ let
     // lib.optionalAttrs model.moe {
       "n-cpu-moe" = model.nCpuMoe;
     }
+    // lib.optionalAttrs (model.ngl != null) {
+      ngl = model.ngl;
+    }
     // lib.optionalAttrs (model.target == "cpu") {
       ngl = 0;
     };
