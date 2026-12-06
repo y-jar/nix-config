@@ -102,15 +102,51 @@ let
     inherit providers;
   };
 
+  # Pi's default 16k reserve would make a 32k model compact at 16k, truncating
+  # tool results to 2000 chars. Let small windows use most of their context.
+  smallContextOverrides = lib.mapAttrs' (
+    nickname: model:
+    lib.nameValuePair (resolveRef nickname) {
+      reserveTokens = 4096;
+      keepRecentTokens = 8192;
+    }
+  ) (lib.filterAttrs (nickname: model: model.num_ctx < 65536 && resolveRef nickname != null) aiDefs);
+
   settingsFile = json.generate "settings.json" (
     lib.optionalAttrs (mainRef != null) { defaultModel = mainRef; }
+    // {
+      compaction = {
+        reserveTokens = 16384;
+        keepRecentTokens = 20000;
+        modelOverrides = smallContextOverrides;
+      };
+    }
   );
+
+  # Pi hard-truncates tool output (50KB/2000 lines) and to 2000 chars during
+  # compaction. Tell the model to follow the full-output paths instead of
+  # assuming the truncated text is complete.
+  appendSystemFile = pkgs.writeText "APPEND_SYSTEM.md" ''
+    # Jar's Pi rules
+
+    - If a tool result says it was truncated, do not assume the missing part.
+      Read the full output path it provides, or re-run a narrower command
+      (`rg`, or `read` with offset/limit).
+    - Never invent command output, file contents, or test results. Report only
+      what a tool returned.
+    - Cite code as file:line.
+    - Prefer targeted reads over dumping large files; keep context for the task.
+    - No em dashes; use commas, colons, or parentheses.
+    - Ask before editing when the task is ambiguous; otherwise make the
+      smallest correct change.
+  '';
 in
 {
   config = lib.mkIf (hjm.enable && hjm.harnesses.pi.enable) {
     files = {
       ".pi/agent/models.json".source = modelsFile;
       ".pi/agent/settings.json".source = settingsFile;
+      ".pi/agent/APPEND_SYSTEM.md".source = appendSystemFile;
     };
   };
 }
