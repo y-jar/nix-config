@@ -848,11 +848,13 @@ func cmdTUI(c Config) {
 
 // ---------------- main ----------------
 
+const version = "0.1.0"
+
 func usage() {
 	fmt.Println(`jai: local AI backend inspector/runner
 
 usage:
-  jai models                 declared models + pulled status
+  jai models                 declared models + status
   jai ps                     loaded models (processor/context)
   jai servers                backend health
   jai logs [-f]              journalctl tail (follow with -f)
@@ -860,7 +862,37 @@ usage:
   jai pull [model...]        pull/load declared models (no args = all)
   jai prune [--yes]          remove undeclared ollama models
   jai inspect <hf-repo> [file] [--vram N] [--ram N]
-  jai tui                    live dashboard (q to quit)`)
+  jai tui                    live dashboard (q to quit)
+
+short flags (combine, e.g. -mps or -a; sections separated by a rule):
+  -m  models    -p  ps    -s  servers    -a  all
+  -h  help      -v  version`)
+}
+
+// runCombined runs the selected views in a stable order (servers, models, ps)
+// and puts a rule between them. A single selection prints no rule.
+func runCombined(c Config, selected map[byte]bool) {
+	first := true
+	sep := func() {
+		if !first {
+			fmt.Println()
+			fmt.Println(strings.Repeat("─", 60))
+			fmt.Println()
+		}
+		first = false
+	}
+	if selected['s'] {
+		sep()
+		cmdServers(c)
+	}
+	if selected['m'] {
+		sep()
+		cmdModels(c)
+	}
+	if selected['p'] {
+		sep()
+		cmdPS(c)
+	}
 }
 
 func cmdInspect(args []string) {
@@ -897,13 +929,62 @@ func main() {
 		usage()
 		return
 	}
+	arg := os.Args[1]
+	if arg == "-h" || arg == "--help" {
+		usage()
+		return
+	}
+	if arg == "-v" || arg == "--version" {
+		fmt.Println("jai " + version)
+		return
+	}
+
+	selected := map[byte]bool{}
+	switch arg {
+	case "--models":
+		selected['m'] = true
+	case "--ps":
+		selected['p'] = true
+	case "--servers":
+		selected['s'] = true
+	case "--all":
+		selected['m'], selected['p'], selected['s'] = true, true, true
+	}
+	if len(selected) == 0 && strings.HasPrefix(arg, "-") && !strings.HasPrefix(arg, "--") {
+		for i := 1; i < len(arg); i++ {
+			switch arg[i] {
+			case 'm':
+				selected['m'] = true
+			case 'p':
+				selected['p'] = true
+			case 's':
+				selected['s'] = true
+			case 'a':
+				selected['m'], selected['p'], selected['s'] = true, true, true
+			default:
+				fmt.Fprintf(os.Stderr, "jai: unknown flag -%c\n", arg[i])
+				usage()
+				os.Exit(2)
+			}
+		}
+	}
+	if len(selected) > 0 {
+		runCombined(loadConfig(), selected)
+		return
+	}
+	if strings.HasPrefix(arg, "--") {
+		fmt.Fprintf(os.Stderr, "jai: unknown flag %s\n", arg)
+		usage()
+		os.Exit(2)
+	}
+
 	// inspect talks to HuggingFace only; it does not need the local manifest.
-	if os.Args[1] == "inspect" {
+	if arg == "inspect" {
 		cmdInspect(os.Args[2:])
 		return
 	}
 	c := loadConfig()
-	switch os.Args[1] {
+	switch arg {
 	case "models":
 		cmdModels(c)
 	case "ps":
