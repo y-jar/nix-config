@@ -5,3 +5,5 @@ resjar/nixbin/.testlog
 .todo
 nix-config.bundle
 .ipynb_checkpoints/
+__pycache__/
+*.pyc
