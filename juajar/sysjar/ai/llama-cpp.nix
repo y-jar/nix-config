@@ -103,9 +103,11 @@ in
       openFirewall = lib.mkIf (aiCfg.host == "0.0.0.0") true;
       modelsPreset = presets;
       # Per-model ctx/ngl live in the presets; do not pin -ngl here (CLI wins).
+      # One model at a time on 16GB: n-cpu-moe/ngl overrides disable --fit, so a
+      # second heavy model cannot be fitted and would OOM instead of evicting.
       extraFlags = [
         "--models-max"
-        "2"
+        "1"
         "--parallel"
         "1"
       ];
