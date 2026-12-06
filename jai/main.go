@@ -6,7 +6,6 @@ package main
 
 import (
 	"bytes"
-	"context"
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
@@ -20,7 +19,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"syscall"
 	"time"
 	"unsafe"
@@ -68,6 +66,83 @@ func loadConfig() Config {
 		c.CpuPort = 11435
 	}
 	return c
+}
+
+// ---- presentation + state ----
+
+const (
+	reset  = "\033[0m"
+	bold   = "\033[1m"
+	dim    = "\033[2m"
+	green  = "\033[32m"
+	yellow = "\033[33m"
+	cyan   = "\033[36m"
+	red    = "\033[31m"
+)
+
+type State int
+
+const (
+	StMissing State = iota
+	StInstalled
+	StLoading
+	StRunning
+)
+
+func (s State) label() string {
+	switch s {
+	case StRunning:
+		return green + "running" + reset
+	case StLoading:
+		return yellow + "loading…" + reset
+	case StInstalled:
+		return cyan + "installed" + reset
+	default:
+		return dim + "not installed" + reset
+	}
+}
+
+func statePath() string {
+	if d := os.Getenv("XDG_STATE_HOME"); d != "" {
+		return filepath.Join(d, "jai", "state.json")
+	}
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, ".local", "state", "jai", "state.json")
+}
+
+func readState() map[string]bool {
+	m := map[string]bool{}
+	if b, err := os.ReadFile(statePath()); err == nil {
+		_ = json.Unmarshal(b, &m)
+	}
+	return m
+}
+
+func markInstalled(nickname string) {
+	m := readState()
+	m[nickname] = true
+	_ = os.MkdirAll(filepath.Dir(statePath()), 0o755)
+	if b, err := json.Marshal(m); err == nil {
+		_ = os.WriteFile(statePath(), b, 0o644)
+	}
+}
+
+func bar(frac float64) string {
+	if frac < 0 {
+		frac = 0
+	}
+	if frac > 1 {
+		frac = 1
+	}
+	width := 24
+	filled := int(frac*float64(width) + 0.5)
+	return fmt.Sprintf("[%s%s] %5.1f%%", strings.Repeat("█", filled), strings.Repeat("░", width-filled), frac*100)
+}
+
+func getPS(port int) (ollamaPS, error) {
+	var ps ollamaPS
+	err := getJSON(host(port)+"/api/ps", &ps)
+	return ps, err
 }
 
 func modelID(c Config, nickname string) string {
@@ -161,8 +236,11 @@ func ollamaNames(port int) (map[string]bool, error) {
 
 // statuses maps model id -> the engine's status. llama.cpp reports
 // loaded/loading/unloaded; ollama only reports what is installed ("pulled").
-func statuses(c Config) (map[string]string, error) {
-	m := map[string]string{}
+// modelStates maps model id -> State. llama.cpp only exposes
+// loaded/loading/unloaded, so jai remembers what it installed itself.
+func modelStates(c Config) (map[string]State, error) {
+	m := map[string]State{}
+	known := readState()
 	if c.Backend == "llama" {
 		var t openAIModels
 		if err := getJSON(host(c.Port)+"/v1/models", &t); err != nil {
@@ -170,23 +248,41 @@ func statuses(c Config) (map[string]string, error) {
 		}
 		for _, x := range t.Data {
 			v := x.Status.Value
-			if v == "" {
-				v = "unloaded"
+			switch v {
+			case "loaded":
+				m[x.ID] = StRunning
+			case "loading":
+				m[x.ID] = StLoading
+			default:
+				if known[x.ID] {
+					m[x.ID] = StInstalled
+				} else {
+					m[x.ID] = StMissing
+				}
 			}
-			m[x.ID] = v
 		}
 		return m, nil
 	}
-	names, err := ollamaNames(c.Port)
+	tags, err := ollamaNames(c.Port)
 	if err != nil {
 		return nil, err
 	}
-	for k := range names {
-		m[k] = "pulled"
-	}
 	if cpu, err := ollamaNames(c.CpuPort); err == nil {
 		for k := range cpu {
-			m[k] = "pulled"
+			tags[k] = true
+		}
+	}
+	for k := range tags {
+		m[k] = StInstalled
+	}
+	if ps, err := getPS(c.Port); err == nil {
+		for _, x := range ps.Models {
+			m[x.Name] = StRunning
+		}
+	}
+	if ps, err := getPS(c.CpuPort); err == nil {
+		for _, x := range ps.Models {
+			m[x.Name] = StRunning
 		}
 	}
 	return m, nil
@@ -213,22 +309,22 @@ func yes(s string) string {
 // ---------------- commands ----------------
 
 func cmdModels(c Config) {
-	st, err := statuses(c)
+	st, err := modelStates(c)
 	if err != nil {
 		fmt.Printf("servers offline (%v)\n", err)
 	}
 	fmt.Printf("backend=%s  port=%d\n", c.Backend, c.Port)
-	fmt.Printf("%-22s %-8s %-7s %-6s %s\n", "NICKNAME", "CTX", "TARGET", "MOE", "STATUS")
+	fmt.Printf("%-22s %-8s %-7s %-4s %s\n", "MODEL", "CTX", "TARGET", "MOE", "STATE")
 	for _, m := range c.Models {
 		id := m.Nickname
 		if c.Backend != "llama" {
 			id = m.Nickname + ":latest"
 		}
-		status := st[id]
-		if status == "" {
-			status = "missing"
+		state := StMissing
+		if st != nil {
+			state = st[id]
 		}
-		fmt.Printf("%-22s %-8d %-7s %-6s %s\n", m.Nickname, m.NumCtx, m.Target, yes(fmt.Sprint(m.Moe)), status)
+		fmt.Printf("%-22s %-8d %-7s %-4s %s\n", m.Nickname, m.NumCtx, m.Target, yes(fmt.Sprint(m.Moe)), state.label())
 	}
 }
 
@@ -248,7 +344,11 @@ func cmdPS(c Config) {
 			if v == "unloaded" {
 				continue
 			}
-			fmt.Printf("%-24s %-10s %s\n", x.ID, fmt.Sprintf("llama:%d", c.Port), v)
+			col := green
+			if v == "loading" {
+				col = yellow
+			}
+			fmt.Printf("%-24s %-10s %s%s%s\n", x.ID, fmt.Sprintf("llama:%d", c.Port), col, v, reset)
 		}
 		return
 	}
@@ -278,11 +378,11 @@ func cmdServers(c Config) {
 			}
 			return getJSON(host(p)+"/api/tags", &struct{}{}) == nil
 		}()
-		state := "down"
+		label := red + "down" + reset
 		if ok {
-			state = "up"
+			label = green + "up" + reset
 		}
-		fmt.Printf("%-10s %s  %s\n", fmt.Sprintf(":%d", p), state, c.Backend)
+		fmt.Printf("%-10s %s  %s\n", fmt.Sprintf(":%d", p), label, c.Backend)
 	}
 }
 
@@ -346,8 +446,12 @@ func findModel(c Config, name string) *Model {
 	return nil
 }
 
-func streamPullOllama(port int, source, nickname string) error {
-	body, _ := json.Marshal(map[string]any{"name": source, "stream": true})
+func pullOllamaOne(c Config, m Model) error {
+	port := c.Port
+	if m.Target == "cpu" {
+		port = c.CpuPort
+	}
+	body, _ := json.Marshal(map[string]any{"name": m.Source, "stream": true})
 	resp, err := http.Post(host(port)+"/api/pull", "application/json", bytes.NewReader(body))
 	if err != nil {
 		return err
@@ -373,71 +477,112 @@ func streamPullOllama(port int, source, nickname string) error {
 		if ev.Error != "" {
 			return fmt.Errorf("%s", ev.Error)
 		}
+		frac := 0.0
+		detail := ev.Status
 		if ev.Total > 0 {
-			pct := 100 * float64(ev.Completed) / float64(ev.Total)
-			fmt.Printf("\r\033[K%s: %-42s %5.1f%% (%s/%s)", nickname, ev.Status, pct, humanSize(ev.Completed), humanSize(ev.Total))
-		} else {
-			fmt.Printf("\r\033[K%s: %-42s", nickname, ev.Status)
+			frac = float64(ev.Completed) / float64(ev.Total)
+			detail = fmt.Sprintf("%s (%s/%s)", ev.Status, humanSize(ev.Completed), humanSize(ev.Total))
 		}
+		fmt.Printf("\r\033[K  %s %-18s %s %s", yellow+"pulling"+reset, m.Nickname, bar(frac), dim+detail+reset)
 	}
-	fmt.Println()
+	fmt.Printf("\r\033[K  %s %-18s %s\n", green+"installed"+reset, m.Nickname, bar(1))
 	return nil
 }
 
-func pullLlama(c Config, m Model) {
-	fmt.Printf("%s: requesting load; llama-server will download if needed.\n", m.Nickname)
-	fmt.Println("(streaming llama-cpp logs below; Ctrl-C stops watching, the server keeps working)")
-	ctx, cancel := context.WithCancel(context.Background())
-	var wg sync.WaitGroup
-	wg.Add(1)
+var spinnerFrames = []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
+
+// pullLlamaOne loads the model through the router (first load downloads).
+// Progress bytes are not exposed by llama-server, so show a spinner plus
+// elapsed time; the byte-level download is visible in `jai logs -f`.
+func pullLlamaOne(c Config, m Model) error {
+	done := make(chan error, 1)
 	go func() {
-		defer wg.Done()
-		cmd := exec.CommandContext(ctx, "journalctl", "-u", "llama-cpp", "-n", "0", "-f", "--no-pager")
-		cmd.Stdout = os.Stdout
-		cmd.Stderr = os.Stderr
-		_ = cmd.Run()
+		body := map[string]any{
+			"model":      m.Nickname,
+			"messages":   []map[string]string{{"role": "user", "content": "hi"}},
+			"max_tokens": 1,
+			"stream":     false,
+		}
+		done <- postJSON(host(c.Port)+"/v1/chat/completions", body, nil)
 	}()
-	time.Sleep(300 * time.Millisecond) // let journalctl attach first
-	body := map[string]any{
-		"model":      m.Nickname,
-		"messages":   []map[string]string{{"role": "user", "content": "hi"}},
-		"max_tokens": 1,
-		"stream":     false,
+	start := time.Now()
+	i := 0
+	for {
+		select {
+		case err := <-done:
+			if err != nil {
+				return err
+			}
+			fmt.Printf("\r\033[K  %s %-18s %s %s\n", green+"installed"+reset, m.Nickname, bar(1), dim+"loaded"+reset)
+			return nil
+		default:
+		}
+		elapsed := int(time.Since(start).Seconds())
+		fmt.Printf("\r\033[K  %s %-18s %s %s %d%s",
+			yellow+"loading"+reset, m.Nickname, spinnerFrames[i%len(spinnerFrames)],
+			dim+"(downloads on first use; watch `jai logs -f`)"+reset+" ", elapsed, "s")
+		i++
+		time.Sleep(400 * time.Millisecond)
 	}
-	err := postJSON(host(c.Port)+"/v1/chat/completions", body, nil)
-	cancel()
-	wg.Wait()
-	if err != nil {
-		fmt.Printf("  error: %v\n", err)
-		return
-	}
-	fmt.Printf("%s: ready\n", m.Nickname)
 }
 
-func cmdPull(c Config, names []string) {
+func cmdPull(c Config, names []string, force, dryRun bool) {
+	st, err := modelStates(c)
+	if err != nil {
+		st = nil
+	}
 	if len(names) == 0 {
 		for _, m := range c.Models {
 			names = append(names, m.Nickname)
 		}
 	}
+	var todo []Model
 	for _, n := range names {
 		m := findModel(c, n)
 		if m == nil {
-			fmt.Printf("skip %s: not declared\n", n)
+			fmt.Printf("  skip %s: not declared\n", n)
 			continue
 		}
-		if c.Backend == "ollama" {
-			port := c.Port
-			if m.Target == "cpu" {
-				port = c.CpuPort
-			}
-			fmt.Printf("%s: pulling %s\n", m.Nickname, m.Source)
-			if err := streamPullOllama(port, m.Source, m.Nickname); err != nil {
-				fmt.Printf("  error: %v\n", err)
-			}
-		} else {
-			pullLlama(c, *m)
+		id := m.Nickname
+		if c.Backend != "llama" {
+			id = m.Nickname + ":latest"
 		}
+		state := StMissing
+		if st != nil {
+			state = st[id]
+		}
+		if !force && state == StRunning {
+			fmt.Printf("  %s %-18s %s\n", green+"running"+reset, m.Nickname, dim+"already loaded"+reset)
+			continue
+		}
+		if !force && state == StInstalled {
+			fmt.Printf("  %s %-18s %s\n", cyan+"installed"+reset, m.Nickname, dim+"use --force to reload"+reset)
+			continue
+		}
+		todo = append(todo, *m)
+	}
+	if len(todo) == 0 {
+		fmt.Println("  nothing to pull")
+		return
+	}
+	if dryRun {
+		for _, m := range todo {
+			fmt.Printf("  %s %-18s %s\n", yellow+"would pull"+reset, m.Nickname, dim+m.Source+reset)
+		}
+		return
+	}
+	for _, m := range todo {
+		var err error
+		if c.Backend == "ollama" {
+			err = pullOllamaOne(c, m)
+		} else {
+			err = pullLlamaOne(c, m)
+		}
+		if err != nil {
+			fmt.Printf("  %s %-18s %s\n", red+"failed"+reset, m.Nickname, dim+err.Error()+reset)
+			continue
+		}
+		markInstalled(m.Nickname)
 	}
 }
 
@@ -795,20 +940,20 @@ func cmdTUI(c Config) {
 	}()
 	draw := func() {
 		fmt.Print("\033[H\033[J")
-		st, _ := statuses(c)
+		st, _ := modelStates(c)
 		fmt.Printf("jai  backend=%s  %s              (q to quit)\n", c.Backend, time.Now().Format("15:04:05"))
 		fmt.Println(strings.Repeat("─", 72))
-		fmt.Printf("%-22s %-7s %-6s %-8s %s\n", "NICKNAME", "TARGET", "MOE", "CTX", "STATUS")
+		fmt.Printf("%-22s %-7s %-6s %-8s %s\n", "MODEL", "TARGET", "MOE", "CTX", "STATE")
 		for _, m := range c.Models {
 			id := m.Nickname
 			if c.Backend != "llama" {
 				id = m.Nickname + ":latest"
 			}
-			status := st[id]
-			if status == "" {
-				status = "missing"
+			state := StMissing
+			if st != nil {
+				state = st[id]
 			}
-			fmt.Printf("%-22s %-7s %-6s %-8d %s\n", m.Nickname, m.Target, yes(fmt.Sprint(m.Moe)), m.NumCtx, status)
+			fmt.Printf("%-22s %-7s %-6s %-8d %s\n", m.Nickname, m.Target, yes(fmt.Sprint(m.Moe)), m.NumCtx, state.label())
 		}
 		fmt.Println(strings.Repeat("─", 72))
 		if c.Backend == "ollama" {
@@ -859,14 +1004,17 @@ usage:
   jai servers                backend health
   jai logs [-f]              journalctl tail (follow with -f)
   jai run <model> <prompt>   one-shot chat
-  jai pull [model...]        pull/load declared models (no args = all)
+  jai pull [--force] [--dry-run] [model...]
+                             pull/load uninstalled models (no args = all)
   jai prune [--yes]          remove undeclared ollama models
   jai inspect <hf-repo> [file] [--vram N] [--ram N]
   jai tui                    live dashboard (q to quit)
 
 short flags (combine, e.g. -mps or -a; sections separated by a rule):
   -m  models    -p  ps    -s  servers    -a  all
-  -h  help      -v  version`)
+  -h  help      -v  version
+
+states: not installed / installed / loading / running`)
 }
 
 // runCombined runs the selected views in a stable order (servers, models, ps)
@@ -1000,7 +1148,20 @@ func main() {
 		}
 		cmdRun(c, os.Args[2], strings.Join(os.Args[3:], " "))
 	case "pull":
-		cmdPull(c, os.Args[2:])
+		force := false
+		dry := false
+		var pullNames []string
+		for _, a := range os.Args[2:] {
+			switch a {
+			case "--force":
+				force = true
+			case "--dry-run":
+				dry = true
+			default:
+				pullNames = append(pullNames, a)
+			}
+		}
+		cmdPull(c, pullNames, force, dry)
 	case "prune":
 		cmdPrune(c, len(os.Args) > 2 && os.Args[2] == "--yes")
 	case "tui":
