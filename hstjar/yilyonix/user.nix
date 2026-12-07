@@ -31,7 +31,7 @@
     };
     mango = {
       enable = mangoEnable;
-      shelljar.enable = false; # my quickshell island shell
+      shelljar.enable = true; # my quickshell island shell
     };
     fuzzel.enable = true; # sets launcher fuzzel
     theming = {
@@ -60,10 +60,10 @@
     };
     terminal = {
       enable = true;
-      font = "IntoneMono Nerd Font"; # options: "IntoneMono Nerd Font" "Monocraft" "Miracode"
+      font = "Monocraft"; # options: "IntoneMono Nerd Font" "Monocraft" "Miracode"
       fontSize = 14; # font size (default: 14)
     };
-    syncthing.enable = true; # file sync (web UI at localhost:8384)
+    syncthing.enable = false; # file sync (web UI at localhost:8384)
     editors = {
       enable = false; # sets all editors
       vscodium.enable = false; # sets vscodium

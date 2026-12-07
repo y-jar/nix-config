@@ -50,7 +50,7 @@
       gdm.enable = true; # sets GDM login manager
       hyprland.enable = false; # sets hyprland ~19MiB
       niri.enable = true; # sets niri
-      mango.enable = false; # sets mango (mangowm)
+      mango.enable = true; # sets mango (mangowm)
       cosmic = {
         enable = false; # sets cosmic desktop environment
         greeter = false; # sets cosmic login manager (disables GDM if enabled)
@@ -113,7 +113,7 @@
       flatpak.enable = false; # sets flatpak in the system [still needs to be enabled in user.nix]
       gaming = {
         drivers = {
-          enable = true; # sets gaming drivers
+          enable = false; # sets gaming drivers
           amd.enable = false; # sets amd drivers
           intel.enable = true; # sets intel drivers
           nvidia.enable = false; # sets nvidia drivers (Vulkan + 32-bit)
@@ -123,7 +123,7 @@
       virtCam.enable = false; # sets virtual camera for things like OBS
       virt = {
         role = "host"; # libvirtd/QEMU on this host
-        gui = true; # virt-manager + gnome-boxes
+        gui = false; # virt-manager + gnome-boxes
       }; # end of virt
       portal.enable = true; # XDG portal file pickers
       polkit.enable = true; # polkit authentication agent (gnome polkit)
