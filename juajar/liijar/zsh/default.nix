@@ -33,8 +33,7 @@ let
     // lib.optionalAttrs isNixos (import ./aliases-nixos.nix { inherit hostnm; });
   functions =
     import ./functions.nix { inherit lib uf; }
-    + lib.optionalString isNixos (import ./functions-nixos.nix { inherit hostnm; })
-    + lib.optionalString (isNixos && hjm.ai.enable) (import ./functions-ai.nix { inherit lib pkgs; });
+    + lib.optionalString isNixos (import ./functions-nixos.nix { inherit hostnm; });
 
   # attrset of aliases -> `alias k=v` lines. Bodies are single-quoted
   # (with ' escaped as '\'') so $/$(...) stay literal until invocation;

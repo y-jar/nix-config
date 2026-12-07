@@ -45,7 +45,7 @@ let
       pkgs.lmstudio # local LLM runtime (~2.3GiB)
     ]
     ++ lib.optionals hjm.enable [
-      (pkgs.callPackage ../../../jai { }) # jai: model inspector/runner/TUI
+      (pkgs.callPackage ../../../jai { }) # jai: model inspector/runner
     ]; # end of aiPackages
 in
 {
