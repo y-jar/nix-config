@@ -412,6 +412,161 @@ func cmdPS(c Config) {
 	}
 }
 
+// unloadTarget is one loaded model instance on a specific backend port.
+type unloadTarget struct {
+	port int
+	id   string
+}
+
+func cmdUnload(c Config, args []string) {
+	all := len(args) == 0 || (len(args) == 1 && args[0] == "--all")
+	var targets []unloadTarget
+
+	if c.Backend == "llama" {
+		if all {
+			reachable := false
+			for _, port := range []int{c.Port, c.CpuPort} {
+				var t openAIModels
+				if err := getJSON(host(port)+"/v1/models", &t); err != nil {
+					continue
+				}
+				reachable = true
+				for _, x := range t.Data {
+					if x.Status.Value == "loaded" || x.Status.Value == "loading" {
+						targets = append(targets, unloadTarget{port: port, id: x.ID})
+					}
+				}
+			}
+			if !reachable {
+				fmt.Fprintln(os.Stderr, "unload: llama servers offline")
+				os.Exit(1)
+			}
+		} else {
+			for _, name := range args {
+				port := c.Port
+				id := name
+				if m := findModel(c, name); m != nil {
+					id = m.Nickname
+					if m.Target == "cpu" {
+						port = c.CpuPort
+					}
+				}
+				targets = append(targets, unloadTarget{port: port, id: id})
+			}
+		}
+		if len(targets) == 0 {
+			fmt.Println("nothing loaded")
+			return
+		}
+		var okTargets []unloadTarget
+		for _, t := range targets {
+			loaded, reachable := llamaLoaded(t)
+			if reachable && !loaded {
+				fmt.Printf("  %s %s (:%d)\n", dim+"not loaded"+reset, t.id, t.port)
+				continue
+			}
+			if err := postJSON(host(t.port)+"/models/unload", map[string]any{"model": t.id}, nil); err != nil {
+				fmt.Printf("  %s %s: %v\n", red+"failed"+reset, t.id, err)
+				continue
+			}
+			okTargets = append(okTargets, t)
+		}
+		waitUnloaded(okTargets, 5*time.Second)
+		for _, t := range okTargets {
+			fmt.Printf("  %s %s (:%d)\n", green+"unloaded"+reset, t.id, t.port)
+		}
+		return
+	}
+
+	// ollama
+	if all {
+		for _, port := range []int{c.Port, c.CpuPort} {
+			var ps ollamaPS
+			if err := getJSON(host(port)+"/api/ps", &ps); err != nil {
+				continue
+			}
+			for _, m := range ps.Models {
+				targets = append(targets, unloadTarget{port: port, id: m.Name})
+			}
+		}
+	} else {
+		for _, name := range args {
+			port := c.Port
+			id := name
+			if m := findModel(c, name); m != nil {
+				id = m.Nickname
+				if m.Target == "cpu" {
+					port = c.CpuPort
+				}
+			}
+			if !strings.Contains(id, ":") {
+				id += ":latest"
+			}
+			targets = append(targets, unloadTarget{port: port, id: id})
+		}
+	}
+	if len(targets) == 0 {
+		fmt.Println("nothing loaded")
+		return
+	}
+	for _, t := range targets {
+		body := map[string]any{"model": t.id, "keep_alive": 0, "stream": false}
+		if err := postJSON(host(t.port)+"/api/generate", body, nil); err != nil {
+			fmt.Printf("  %s %s: %v\n", red+"failed"+reset, t.id, err)
+			continue
+		}
+		fmt.Printf("  %s %s (:%d)\n", green+"unloaded"+reset, t.id, t.port)
+	}
+}
+
+// llamaLoaded reports whether the instance is loaded/loading, and whether
+// the endpoint answered at all.
+func llamaLoaded(t unloadTarget) (bool, bool) {
+	var m openAIModels
+	if err := getJSON(host(t.port)+"/v1/models", &m); err != nil {
+		return false, false
+	}
+	for _, x := range m.Data {
+		if x.ID == t.id {
+			return x.Status.Value == "loaded" || x.Status.Value == "loading", true
+		}
+	}
+	return false, true
+}
+
+// waitUnloaded polls the llama router(s) until the given instances report
+// unloaded (the router stops child processes asynchronously).
+func waitUnloaded(targets []unloadTarget, timeout time.Duration) {
+	if len(targets) == 0 {
+		return
+	}
+	byPort := map[int][]string{}
+	for _, t := range targets {
+		byPort[t.port] = append(byPort[t.port], t.id)
+	}
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		pending := false
+		for port, ids := range byPort {
+			var m openAIModels
+			if err := getJSON(host(port)+"/v1/models", &m); err != nil {
+				continue
+			}
+			for _, x := range m.Data {
+				for _, id := range ids {
+					if x.ID == id && (x.Status.Value == "loaded" || x.Status.Value == "loading") {
+						pending = true
+					}
+				}
+			}
+		}
+		if !pending {
+			return
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+}
+
 func cmdServers(c Config) {
 	ports := []int{c.Port, c.CpuPort}
 	for _, p := range ports {
@@ -1026,6 +1181,8 @@ func usage() {
 usage:
   jai models                 declared models + status
   jai ps                     loaded models (processor/context)
+  jai unload [--all] [model...]
+                             unload loaded models (no args = all)
   jai servers                backend health
   jai logs [-f]              journalctl tail (follow with -f)
   jai run <model> <prompt>   one-shot chat
@@ -1036,6 +1193,7 @@ usage:
 
 short flags (combine, e.g. -mps or -a; sections separated by a rule):
   -m  models    -p  ps    -s  servers    -a  all
+  -u  unload (loaded models; args allowed: -u model...)
   -h  help      -v  version
 
 states: not installed / installed / loading / running`)
@@ -1112,6 +1270,7 @@ func main() {
 	}
 
 	selected := map[byte]bool{}
+	unloadSel := false
 	switch arg {
 	case "--models":
 		selected['m'] = true
@@ -1119,6 +1278,8 @@ func main() {
 		selected['p'] = true
 	case "--servers":
 		selected['s'] = true
+	case "--unload":
+		unloadSel = true
 	case "--all":
 		selected['m'], selected['p'], selected['s'] = true, true, true
 	}
@@ -1131,6 +1292,8 @@ func main() {
 				selected['p'] = true
 			case 's':
 				selected['s'] = true
+			case 'u':
+				unloadSel = true
 			case 'a':
 				selected['m'], selected['p'], selected['s'] = true, true, true
 			default:
@@ -1139,6 +1302,16 @@ func main() {
 				os.Exit(2)
 			}
 		}
+	}
+	if unloadSel {
+		var unloadArgs []string
+		if arg == "-u" || arg == "--unload" {
+			unloadArgs = os.Args[2:]
+		}
+		cmdUnload(loadConfig(), unloadArgs)
+	}
+	if unloadSel && len(selected) == 0 {
+		return
 	}
 	if len(selected) > 0 {
 		runCombined(loadConfig(), selected)
@@ -1161,6 +1334,8 @@ func main() {
 		cmdModels(c)
 	case "ps":
 		cmdPS(c)
+	case "unload":
+		cmdUnload(c, os.Args[2:])
 	case "servers":
 		cmdServers(c)
 	case "logs":
