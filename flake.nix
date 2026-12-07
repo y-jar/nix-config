@@ -67,6 +67,9 @@
             )
           ]; # End of modules
         }; # end of mkIso
+
+      # =-=-=[Update helpers] package source updaters (resjar/scripts)
+      updateScripts = nixpkgs.legacyPackages.x86_64-linux.callPackage ./resjar/scripts { };
     in
     {
       # =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=!!HOSTS!!=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -113,12 +116,22 @@
         };
       };
 
-      apps.x86_64-linux.update-herdr-desktop = {
-        type = "app";
-        program = "${
-          nixpkgs.legacyPackages.x86_64-linux.callPackage ./juajar/liijar/ai/update-herdr-desktop.nix { }
-        }/bin/update-herdr-desktop"; # nix run .#update-herdr-desktop
-        meta.description = "Update the pinned Herdr desktop app + core (stable channel)";
+      apps.x86_64-linux = {
+        update = {
+          type = "app";
+          program = "${updateScripts.update}/bin/update"; # nix run .#update
+          meta.description = "Update pinned package sources and verify the system build";
+        };
+        update-vesktop = {
+          type = "app";
+          program = "${updateScripts.update-vesktop}/bin/update-vesktop"; # nix run .#update-vesktop
+          meta.description = "Update the pinned Vesktop binary sources (stable GitHub release)";
+        };
+        update-herdr-desktop = {
+          type = "app";
+          program = "${updateScripts.update-herdr-desktop}/bin/update-herdr-desktop"; # nix run .#update-herdr-desktop
+          meta.description = "Update the pinned Herdr desktop app + core (stable channel)";
+        };
       };
     }; # end of flake outputs
   # =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=[INPUTS]=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=

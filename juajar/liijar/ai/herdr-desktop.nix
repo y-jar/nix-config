@@ -13,8 +13,9 @@
 # edit by hand). Update them with:
 #
 #   nix run .#update-herdr-desktop
+#   nix run .#update -- --only herdr
 #
-# The updater reads the stable manifests
+# The updater (resjar/scripts/update-herdr-desktop.py) reads the stable manifests
 #   https://releases.herdr.dev/app/latest.json
 #   https://releases.herdr.dev/core/latest.json
 # picks the linux-x86_64 entry, checks core >= the app's core_min, rewrites
@@ -151,7 +152,7 @@ stdenv.mkDerivation (finalAttrs: {
 
   # `nix run .#update-herdr-desktop` is the supported bump path. The script
   # rewrites ./herdr-desktop-sources.nix and verifies the build.
-  passthru.updateScript = ./update-herdr-desktop.py;
+  passthru.updateScript = ../../../resjar/scripts/update-herdr-desktop.py;
 
   meta = {
     description = "Herdr desktop app (terminals and coding agents) + herdr-core";

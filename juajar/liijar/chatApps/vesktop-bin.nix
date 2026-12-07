@@ -1,5 +1,6 @@
-# goal: vesktop 1.7.2 from the official upstream tarball.
-# bump with: nix-update --flake vesktop-bin --url https://github.com/Vencord/Vesktop
+# goal: vesktop from the official upstream tarball.
+# versions/hashes live in ./vesktop-sources.nix (generated: do not edit).
+# bump with: nix run .#update-vesktop
 {
   lib,
   stdenv,
@@ -37,15 +38,14 @@
   pango,
 }:
 let
-  version = "1.7.2";
+  sources = import ./vesktop-sources.nix;
 in
 stdenv.mkDerivation {
   pname = "vesktop";
-  inherit version;
+  inherit (sources) version;
 
   src = fetchurl {
-    url = "https://github.com/Vencord/Vesktop/releases/download/v${version}/vesktop-${version}.tar.gz";
-    hash = "sha256-SINz2Vk2AtmRImt1HHA3lnL0QRrgFCx+BLutO9mn1Q4=";
+    inherit (sources) url hash;
   };
 
   nativeBuildInputs = [
@@ -107,8 +107,16 @@ stdenv.mkDerivation {
     makeShellWrapper $out/lib/vesktop/vesktop $out/bin/vesktop \
       "''${gappsWrapperArgs[@]}" \
       --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto --enable-features=WaylandWindowDecorations --enable-wayland-ime=true}}" \
-      --prefix XDG_DATA_DIRS : "${gtk3}/share/gsettings-schemas/${gtk3.name}/"
+      --prefix XDG_DATA_DIRS : "${gtk3}/share/gsettings-schemas/${gtk3.name}/" \
+      --prefix LD_LIBRARY_PATH : "${
+        lib.makeLibraryPath [
+          libpulseaudio
+          pipewire
+        ]
+      }"
   '';
+
+  passthru.updateScript = ../../../resjar/scripts/update-vesktop.py;
 
   desktopItems = [
     (makeDesktopItem {
@@ -137,7 +145,7 @@ stdenv.mkDerivation {
   meta = {
     description = "Alternative Discord client with Vencord built-in";
     homepage = "https://github.com/Vencord/Vesktop";
-    changelog = "https://github.com/Vencord/Vesktop/releases/tag/v${version}";
+    changelog = "https://github.com/Vencord/Vesktop/releases/tag/v${sources.version}";
     license = lib.licenses.gpl3Only;
     mainProgram = "vesktop";
     platforms = [ "x86_64-linux" ];

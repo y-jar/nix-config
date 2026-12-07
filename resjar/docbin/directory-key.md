@@ -33,8 +33,9 @@ The repo is four layers. Know what belongs in each and the tree explains itself.
   - `hjemkey.nix`: the user backend (hjem) wiring
   - `bridge.nix`: the only place `sysset` and `usrset` meet
 - **[resjar/](../../resjar)**: resources such as `docbin/` (this doc), `nixbin/`
-  (installer scripts), `imagebin/`, `fontbin/`, `shotbin/`. `resYoink` symlinks
-  resource repos (`wall-jar`, `mcskins-jar`, `krita-jar`) into `~/resjar/`.
+  (installer scripts), `scripts/` (package source updaters, `nix run .#update`),
+  `imagebin/`, `fontbin/`, `shotbin/`. `resYoink` symlinks resource repos
+  (`wall-jar`, `mcskins-jar`, `krita-jar`) into `~/resjar/`.
 
 For the module rules and how to add things, see
 [Adding Modules](./adding-modules.md). For the user/system split, see
