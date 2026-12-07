@@ -60,7 +60,16 @@ in
       }) config.sysset.ai.models;
       aiSmallModel = config.sysset.ai.smallModel;
       aiMainModel = config.sysset.ai.mainModel;
-      aiCpuPort = config.sysset.ai.ollama.cpu.port;
+      aiCpuEnabled =
+        if config.sysset.ai.ollama.enable then
+          config.sysset.ai.ollama.cpu.enable
+        else
+          config.sysset.ai.llama.cpu.enable;
+      aiCpuPort =
+        if config.sysset.ai.ollama.enable then
+          config.sysset.ai.ollama.cpu.port
+        else
+          config.sysset.ai.llama.cpu.port;
       aiPort = config.sysset.ai.port;
     };
 

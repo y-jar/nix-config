@@ -91,6 +91,7 @@
         llama = {
           enable = true; # llama.cpp router backend (Qwen4 n-cpu-moe)
           gpu = "rocm";
+          cpu.enable = true; # gemma helper on 11435 (no VRAM, no eviction of the master)
         };
         ollama = {
           enable = false; # migrated to llama.cpp; kept for reference
@@ -107,24 +108,27 @@
         models = {
           qwen3-coder = {
             source = "hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:UD-Q4_K_XL";
-            num_ctx = 131072; # KV ~3.5GB at q4_0; weights are the constraint
+            num_ctx = 51200; # q8 KV ~2.6GB; frees VRAM for expert layers
             moe = true; # experts in RAM, attention/KV on GPU
-            nCpuMoe = 48; # all experts in RAM; only attention/KV on GPU
+            nCpuMoe = 28; # fit-tested at 50k: ~13GB VRAM, ~26 t/s
+            kvCacheK = "q8_0";
+            kvCacheV = "q8_0";
+            flashAttn = true; # required for quantized V cache
           };
           qwen3p8-27b = {
             source = "hf.co/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL";
-            num_ctx = 131072; # dense: KV ~9.6GB at q4_0, so it spills
-            ngl = 12; # 12/65 layers + KV on GPU; the rest in RAM
-          };
-          qwen4-35b = {
-            source = "hf.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF:Q4_K_M";
-            num_ctx = 131072; # KV ~2.95GB; weights are the constraint
-            moe = true; # experts in RAM, attention/KV on GPU
-            nCpuMoe = 32; # secondary/experimental (uncensored general model)
+            num_ctx = 32768; # dense: q8 KV ~4.5GB all layers, so it spills
+            ngl = 36; # fit-tested at 32k: ~13.4GB VRAM, ~3.6 t/s
+            kvCacheK = "q8_0";
+            kvCacheV = "q8_0";
+            flashAttn = true;
           };
           qwen35-9b = {
             source = "hf.co/unsloth/Qwen3.5-9B-GGUF:UD-Q4_K_XL";
-            num_ctx = 131072; # KV ~4.8GB at q4_0; weights ~6GB: still fits
+            num_ctx = 65536; # q8 KV ~4.5GB + weights ~6GB: fits fully on GPU
+            kvCacheK = "q8_0";
+            kvCacheV = "q8_0";
+            flashAttn = true;
           };
           gem4e2b = {
             source = "hf.co/unsloth/gemma-4-E2B-it-GGUF:Q4_K_M";
@@ -133,7 +137,7 @@
           };
         };
         mainModel = "qwen35-9b"; # fast, fully-GPU primary; coder/27B are optional
-        smallModel = null; # aux falls back to the main model (no duplicate load)
+        smallModel = "gem4e2b"; # CPU sidecar helper (opencode small_model/explore)
 
         host = "127.0.0.1"; # keep local backend private to this machine
         port = 11434;

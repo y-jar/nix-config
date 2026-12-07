@@ -72,6 +72,34 @@
               default = null;
               description = "llama.cpp --gpu-layers for dense models that should spill: the KV cache plus this many layers stay on the GPU, the rest in RAM. Ignored for MoE (nCpuMoe) and cpu targets.";
             };
+            kvCacheK = lib.mkOption {
+              type = lib.types.nullOr (lib.types.enum [
+                "f16"
+                "q8_0"
+                "q4_0"
+              ]);
+              default = null;
+              description = "llama.cpp --cache-type-k for this model; null keeps the upstream default (f16).";
+            };
+            kvCacheV = lib.mkOption {
+              type = lib.types.nullOr (lib.types.enum [
+                "f16"
+                "q8_0"
+                "q4_0"
+              ]);
+              default = null;
+              description = "llama.cpp --cache-type-v for this model; non-f16 requires flashAttn = true.";
+            };
+            flashAttn = lib.mkOption {
+              type = lib.types.nullOr lib.types.bool;
+              default = null;
+              description = "llama.cpp --flash-attn on/off for this model; null leaves it on auto.";
+            };
+            mmap = lib.mkOption {
+              type = lib.types.nullOr lib.types.bool;
+              default = null;
+              description = "llama.cpp --mmap 1/0 for this model; null keeps the default (on).";
+            };
             hfFile = lib.mkOption {
               type = lib.types.nullOr lib.types.str;
               default = null;

@@ -166,12 +166,6 @@
         # Prefer hf.co/<org>/<repo>:<QUANT> so ollama AND llama.cpp can pull it.
         # Omit `models` entirely to use the default 9B (qwen35-9b).
         #   models = {
-        #     qwen4-35b = {
-        #       source = "hf.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF:Q4_K_M";
-        #       num_ctx = 131072;
-        #       moe = true; # llama: attention/KV on GPU, experts in RAM
-        #       nCpuMoe = 32; # number of MoE layers with experts in RAM
-        #     };
         #     gem4e2b = {
         #       source = "hf.co/unsloth/gemma-4-E2B-it-GGUF:Q4_K_M";
         #       num_ctx = 32768;

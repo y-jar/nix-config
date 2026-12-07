@@ -146,10 +146,15 @@ in
         default = null;
         description = "Primary model nickname/source (filled by bridge).";
       };
+      aiCpuEnabled = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Whether a CPU sidecar backend is enabled (filled by bridge).";
+      };
       aiCpuPort = lib.mkOption {
         type = lib.types.port;
         default = 11435;
-        description = "CPU sidecar Ollama port (filled by bridge).";
+        description = "CPU sidecar port (filled by bridge).";
       };
       aiPort = lib.mkOption {
         type = lib.types.port;

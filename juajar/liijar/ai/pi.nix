@@ -23,6 +23,7 @@ let
   backend = sys.aiBackend or "ollama";
   port = sys.aiPort or 11434;
   cpuPort = sys.aiCpuPort or 11435;
+  cpuEnabled = sys.aiCpuEnabled or false;
 
   json = pkgs.formats.json { };
 
@@ -32,7 +33,12 @@ let
     contextWindow = model.num_ctx;
   };
 
-  llamaModels = lib.mapAttrsToList (modelEntry (n: n)) aiDefs;
+  llamaGpuModels = lib.mapAttrsToList (modelEntry (n: n)) (
+    lib.filterAttrs (_: m: m.target == "gpu") aiDefs
+  );
+  llamaCpuModels = lib.mapAttrsToList (modelEntry (n: n)) (
+    lib.filterAttrs (_: m: m.target == "cpu") aiDefs
+  );
   gpuOllamaModels = lib.mapAttrsToList (modelEntry (n: "${n}:latest")) (
     lib.filterAttrs (_: m: m.target == "gpu") aiDefs
   );
@@ -48,7 +54,16 @@ let
           baseUrl = "http://127.0.0.1:${toString port}/v1";
           api = "openai-completions";
           apiKey = "local"; # dummy; llama-server ignores it, Pi needs it for "usable"
-          models = llamaModels;
+          models = llamaGpuModels;
+        };
+      }
+      // lib.optionalAttrs (cpuEnabled && llamaCpuModels != [ ]) {
+        local-cpu = {
+          name = "llama.cpp (CPU sidecar)";
+          baseUrl = "http://127.0.0.1:${toString cpuPort}/v1";
+          api = "openai-completions";
+          apiKey = "local"; # dummy
+          models = llamaCpuModels;
         };
       }
     else
@@ -91,7 +106,7 @@ let
     if nickname == null then
       null
     else if backend == "llama" then
-      "local/${nickname}"
+      "${if aiDefs.${nickname}.target == "cpu" then "local-cpu" else "local"}/${nickname}"
     else
       "${if aiDefs.${nickname}.target == "cpu" then "local-cpu" else "local"}/${nickname}:latest";
 

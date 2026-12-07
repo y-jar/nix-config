@@ -29,6 +29,8 @@ let
   aiBackend = usrset.system.aiBackend or "ollama";
   aiSmallModel = usrset.system.aiSmallModel or null;
   aiPort = usrset.system.aiPort or 11434;
+  aiCpuPort = usrset.system.aiCpuPort or 11435;
+  aiCpuEnabled = usrset.system.aiCpuEnabled or false;
 
   ollamaModelTags =
     if (usrset.system.aiModels or [ ]) == [ ] then
@@ -69,7 +71,12 @@ let
       };
     };
 
-  llamaModels = lib.listToAttrs (lib.mapAttrsToList (entryFor (n: n)) aiDefs);
+  llamaGpuModels = lib.listToAttrs (
+    lib.mapAttrsToList (entryFor (n: n)) (lib.filterAttrs (_: m: m.target == "gpu") aiDefs)
+  );
+  llamaCpuModels = lib.listToAttrs (
+    lib.mapAttrsToList (entryFor (n: n)) (lib.filterAttrs (_: m: m.target == "cpu") aiDefs)
+  );
   gpuAliasModels = lib.listToAttrs (
     lib.mapAttrsToList (entryFor (n: "${n}:latest")) (lib.filterAttrs (_: m: m.target == "gpu") aiDefs)
   );
@@ -98,7 +105,7 @@ let
       if nickname == null then
         if aiBackend == "llama" then "llama/${ref}" else "ollama/${ref}"
       else if aiBackend == "llama" then
-        "llama/${nickname}"
+        "${if model.target == "cpu" then "llama-cpu" else "llama"}/${nickname}"
       else
         "${if model.target == "cpu" then "ollama-cpu" else "ollama"}/${nickname}:latest";
 
@@ -205,8 +212,18 @@ let
         options = {
           baseURL = "http://localhost:${toString aiPort}/v1";
         }; # end of options
-        models = if llamaModels != { } then llamaModels else rawOllamaModels;
+        models = if llamaGpuModels != { } then llamaGpuModels else rawOllamaModels;
       }; # end of llama
+    }
+    // lib.optionalAttrs (aiBackend == "llama" && aiCpuEnabled && llamaCpuModels != { }) {
+      llama-cpu = {
+        npm = "@ai-sdk/openai-compatible";
+        name = "llama.cpp (CPU sidecar)";
+        options = {
+          baseURL = "http://localhost:${toString aiCpuPort}/v1";
+        }; # end of options
+        models = llamaCpuModels;
+      }; # end of llama-cpu
     }
     // lib.optionalAttrs (aiBackend == "ollama") {
       ollama = {

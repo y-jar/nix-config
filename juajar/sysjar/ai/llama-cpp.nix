@@ -77,9 +77,51 @@ let
     }
     // lib.optionalAttrs (model.target == "cpu") {
       ngl = 0;
+    }
+    // lib.optionalAttrs (model.kvCacheK != null) {
+      "cache-type-k" = model.kvCacheK;
+    }
+    // lib.optionalAttrs (model.kvCacheV != null) {
+      "cache-type-v" = model.kvCacheV;
+    }
+    // lib.optionalAttrs (model.flashAttn != null) {
+      "flash-attn" = if model.flashAttn then "on" else "off";
+    }
+    // lib.optionalAttrs (model.mmap != null) {
+      mmap = if model.mmap then "1" else "0";
     };
 
-  presets = lib.mapAttrs presetFor aiCfg.models;
+  gpuModels = lib.filterAttrs (_: model: model.target == "gpu") aiCfg.models;
+  cpuModels = lib.filterAttrs (_: model: model.target == "cpu") aiCfg.models;
+  gpuPresets = lib.mapAttrs presetFor gpuModels;
+  cpuPresets = lib.mapAttrs presetFor cpuModels;
+
+  cpuPresetFile = pkgs.writeText "llama-models-cpu.ini" (lib.generators.toINI { } cpuPresets);
+
+  # Copy already-downloaded CPU model repos from the GPU service cache so the
+  # sidecar does not re-fetch them. The `+` ExecStartPre prefix runs as root;
+  # systemd has already created/chowned the sidecar cache dir by then.
+  cpuCacheSeed = lib.concatStringsSep "\n" (
+    lib.mapAttrsToList (
+      _: model:
+      let
+        ref = lib.removePrefix "hf.co/" model.source;
+        repo = lib.head (lib.splitString ":" ref);
+        folder = "models--" + lib.replaceStrings [ "/" ] [ "--" ] repo;
+      in
+      ''
+        src=/var/cache/llama-cpp/${folder}
+        dst=/var/cache/llama-cpp-cpu/${folder}
+        if [ -d "$src" ] && [ ! -e "$dst" ]; then
+          cp -a "$src" "$dst.seed"
+          chown -R --reference=/var/cache/llama-cpp-cpu "$dst.seed"
+          mv "$dst.seed" "$dst"
+        fi
+      ''
+    ) cpuModels
+  );
+
+  cpuSeedScript = pkgs.writeShellScript "llama-cpp-cpu-seed" cpuCacheSeed;
 in
 {
   options.sysset.ai.llama = {
@@ -93,15 +135,35 @@ in
       default = "rocm";
       description = "llama.cpp GPU backend: rocm (AMD), cuda (NVIDIA), or cpu.";
     };
+    cpu = {
+      enable = lib.mkEnableOption "a second, CPU-only llama.cpp router for small models";
+      port = lib.mkOption {
+        type = lib.types.port;
+        default = 11435;
+        description = "CPU sidecar port; the GPU router stays on sysset.ai.port.";
+      };
+      threads = lib.mkOption {
+        type = lib.types.int;
+        default = 6;
+        description = "llama.cpp -t/-tb for the CPU sidecar (the GPU router keeps its default).";
+      };
+    };
   }; # end of llama options
 
   config = lib.mkIf (aiCfg.enable && cfg.enable) {
+    users.groups.llama-cpp-cpu = { };
+    users.users.llama-cpp-cpu = {
+      isSystemUser = true;
+      group = "llama-cpp-cpu";
+      description = "llama.cpp CPU sidecar";
+    };
+
     services.llama-cpp = {
       enable = true;
       package = llamaPackage;
       inherit (aiCfg) host port;
       openFirewall = lib.mkIf (aiCfg.host == "0.0.0.0") true;
-      modelsPreset = presets;
+      modelsPreset = gpuPresets;
       # Per-model ctx/ngl live in the presets; do not pin -ngl here (CLI wins).
       # One model at a time on 16GB: n-cpu-moe/ngl overrides disable --fit, so a
       # second heavy model cannot be fitted and would OOM instead of evicting.
@@ -110,6 +172,14 @@ in
         "1"
         "--parallel"
         "1"
+      ]
+      ++ lib.optionals (cfg.gpu == "rocm") [
+        "--device"
+        "ROCm0"
+      ]
+      ++ lib.optionals (cfg.gpu == "cuda") [
+        "--device"
+        "CUDA0"
       ];
     }; # end of llama-cpp config
 
@@ -123,6 +193,46 @@ in
       Environment = lib.mkIf (cfg.gpu == "rocm") [ "ROCR_VISIBLE_DEVICES=0" ];
       # llama-server's `--fit` needs /proc/meminfo; the nixpkgs module hides it.
       ProcSubset = lib.mkForce "all";
+    };
+
+    # CPU-only sidecar: small models on a separate port/cache, so a gemma
+    # request never evicts the GPU master and never touches VRAM. A static
+    # user (not DynamicUser) lets the root seed step read the GPU service's
+    # private cache.
+    systemd.services.llama-cpp-cpu = lib.mkIf (cfg.cpu.enable && cpuModels != { }) {
+      description = "llama.cpp CPU sidecar (small models)";
+      wantedBy = [ "multi-user.target" ];
+      after = [ "network.target" ];
+      path = [
+        pkgs.bash
+        pkgs.coreutils
+      ];
+      serviceConfig = {
+        Type = "idle";
+        ExecStartPre = [ "+${cpuSeedScript}" ];
+        ExecStart =
+          "${llamaPackage}/bin/llama-server"
+          + " --host 127.0.0.1"
+          + " --port ${toString cfg.cpu.port}"
+          + " --models-preset ${cpuPresetFile}"
+          + " --models-max 1"
+          + " --parallel 1"
+          + " --threads ${toString cfg.cpu.threads}"
+          + " --threads-batch ${toString cfg.cpu.threads}"
+          + " --device none";
+        WorkingDirectory = "/var/lib/llama-cpp-cpu";
+        StateDirectory = "llama-cpp-cpu";
+        CacheDirectory = "llama-cpp-cpu";
+        Environment = [ "LLAMA_CACHE=/var/cache/llama-cpp-cpu" ];
+        User = "llama-cpp-cpu";
+        Group = "llama-cpp-cpu";
+        Restart = "on-failure";
+        RestartSec = 5;
+        NoNewPrivileges = true;
+        PrivateTmp = true;
+        ProtectHome = true;
+        ProtectSystem = "strict";
+      };
     };
   }; # end of llama-cpp config
 }

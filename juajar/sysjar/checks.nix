@@ -161,8 +161,15 @@ in
     }
     {
       assertion =
-        s.ai.llama.enable || lib.length (lib.attrNames cpuModels) == 0 || s.ai.ollama.cpu.enable;
-      message = "cpu-target models require sysset.ai.ollama.cpu.enable = true (or use the llama backend with ngl=0).";
+        lib.length (lib.attrNames cpuModels) == 0
+        || (if s.ai.llama.enable then s.ai.llama.cpu.enable else s.ai.ollama.cpu.enable);
+      message = "cpu-target models require the active backend's CPU sidecar: sysset.ai.llama.cpu.enable or sysset.ai.ollama.cpu.enable.";
+    }
+    {
+      assertion = lib.all (
+        m: m.kvCacheV == null || m.kvCacheV == "f16" || m.flashAttn == true
+      ) (lib.attrValues ai.models);
+      message = "models with kvCacheV != f16 require flashAttn = true.";
     }
     {
       assertion = !s.ai.llama.enable || badLlamaSources == [ ];
