@@ -29,7 +29,7 @@
   clfont = "fc-cache -f -v"; # clear font cache
   rfc5 = "fcitx5 -r -d"; # restart fcitx5
   frfc5 = "fcitx5-remote -r"; # force reload fcitx5
-  rz = "exec zsh"; # reload zsh
+  rz = "exec $SHELL"; # reload zsh
   ksj = "pkill -f 'shelljar/qml'"; # restart quickshell shell jar
   rsj = "pkill -f 'quickshell -n -p .*shelljar' || true; shelljar &"; # restart quickshell shell jar
   # [Tools]
