@@ -113,6 +113,24 @@
           herdr-desktop =
             nixpkgs.legacyPackages.x86_64-linux.callPackage ./juajar/liijar/ai/herdr-desktop.nix
               { }; # nix build .#herdr-desktop
+          llama-pinned =
+            (import ./juajar/sysjar/ai/llama-pinned.nix {
+              lib = nixpkgs.lib;
+              unstablePkgs = inputs.nixpkgsUnstable.legacyPackages.x86_64-linux;
+              pinned = (builtins.fromTOML (builtins.readFile ./stupidSuperUnstable.toml)).llama-cpp;
+            }).rocm; # nix build .#llama-pinned
+          llama-pinned-cuda =
+            (import ./juajar/sysjar/ai/llama-pinned.nix {
+              lib = nixpkgs.lib;
+              unstablePkgs = inputs.nixpkgsUnstable.legacyPackages.x86_64-linux;
+              pinned = (builtins.fromTOML (builtins.readFile ./stupidSuperUnstable.toml)).llama-cpp;
+            }).cuda; # nix build .#llama-pinned-cuda
+          llama-pinned-cpu =
+            (import ./juajar/sysjar/ai/llama-pinned.nix {
+              lib = nixpkgs.lib;
+              unstablePkgs = inputs.nixpkgsUnstable.legacyPackages.x86_64-linux;
+              pinned = (builtins.fromTOML (builtins.readFile ./stupidSuperUnstable.toml)).llama-cpp;
+            }).cpu; # nix build .#llama-pinned-cpu
         };
       };
 
@@ -131,6 +149,11 @@
           type = "app";
           program = "${updateScripts.update-herdr-desktop}/bin/update-herdr-desktop"; # nix run .#update-herdr-desktop
           meta.description = "Update the pinned Herdr desktop app + core (stable channel)";
+        };
+        update-llama = {
+          type = "app";
+          program = "${updateScripts.update-llama}/bin/update-llama"; # nix run .#update-llama
+          meta.description = "Update the pinned llama.cpp build (master HEAD; rev + hashes)";
         };
       };
     }; # end of flake outputs

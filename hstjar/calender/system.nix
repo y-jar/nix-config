@@ -90,6 +90,7 @@
         enable = true; # sets AI tools (opencode, llama.cpp, ollama)
         llama = {
           enable = true; # llama.cpp router backend (Qwen4 n-cpu-moe)
+          pinned = true; # master rev from stupidSuperUnstable.toml (nix run .#update -- --only llama)
           gpu = "rocm";
           cpu.enable = true; # gemma helper on 11435 (no VRAM, no eviction of the master)
         };
@@ -125,10 +126,21 @@
           };
           qwen35-9b = {
             source = "hf.co/unsloth/Qwen3.5-9B-GGUF:UD-Q4_K_XL";
-            num_ctx = 65536; # q8 KV ~4.5GB + weights ~6GB: fits fully on GPU
+            num_ctx = 131072; # SSM hybrid: only 8/32 layers carry KV (~2.2GB q8)
+            ngl = 32; # all layers + KV on GPU; no silent fit spill
             kvCacheK = "q8_0";
             kvCacheV = "q8_0";
             flashAttn = true;
+          };
+          qwen4-35b = {
+            source = "hf.co/unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M";
+            num_ctx = 131072; # q4 KV ~3GB; experts are the constraint
+            moe = true; # experts in RAM, attention/KV on GPU
+            nCpuMoe = 26; # fit-tested on the 16GB card: ~14GB VRAM, ~31 t/s
+            kvCacheK = "q4_0";
+            kvCacheV = "q4_0";
+            flashAttn = true; # required for quantized V cache
+            overrideTensor = "per_layer_token_embd=CPU"; # Qwen4 PLE n-gram table stays in RAM
           };
           gem4e2b = {
             source = "hf.co/unsloth/gemma-4-E2B-it-GGUF:Q4_K_M";

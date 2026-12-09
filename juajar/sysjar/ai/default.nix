@@ -100,6 +100,11 @@
               default = null;
               description = "llama.cpp --mmap 1/0 for this model; null keeps the default (on).";
             };
+            overrideTensor = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "llama.cpp --override-tensor, e.g. `ple_ngram_embd=CPU` for Qwen4 PLE; null keeps the default placement.";
+            };
             hfFile = lib.mkOption {
               type = lib.types.nullOr lib.types.str;
               default = null;

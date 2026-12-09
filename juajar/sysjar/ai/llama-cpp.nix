@@ -18,6 +18,7 @@
   config,
   lib,
   pkgs,
+  inputs,
   ...
 }:
 
@@ -25,8 +26,23 @@ let
   aiCfg = config.sysset.ai;
   cfg = aiCfg.llama;
 
+  unstablePkgs = inputs.nixpkgsUnstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+
+  llamaPinned = import ./llama-pinned.nix {
+    inherit lib;
+    inherit unstablePkgs;
+    pinned = (builtins.fromTOML (builtins.readFile ../../../stupidSuperUnstable.toml)).llama-cpp;
+  };
+
   llamaPackage =
-    if cfg.gpu == "rocm" then
+    if cfg.pinned then
+      if cfg.gpu == "rocm" then
+        llamaPinned.rocm
+      else if cfg.gpu == "cuda" then
+        llamaPinned.cuda
+      else
+        llamaPinned.cpu
+    else if cfg.gpu == "rocm" then
       pkgs.llama-cpp-rocm
     else if cfg.gpu == "cuda" then
       pkgs.llama-cpp-cuda
@@ -89,6 +105,9 @@ let
     }
     // lib.optionalAttrs (model.mmap != null) {
       mmap = if model.mmap then "1" else "0";
+    }
+    // lib.optionalAttrs (model.overrideTensor != null) {
+      "override-tensor" = model.overrideTensor;
     };
 
   gpuModels = lib.filterAttrs (_: model: model.target == "gpu") aiCfg.models;
@@ -126,6 +145,7 @@ in
 {
   options.sysset.ai.llama = {
     enable = lib.mkEnableOption "local llama.cpp router backend";
+    pinned = lib.mkEnableOption "llama.cpp from the pinned master rev (stupidSuperUnstable.toml) instead of the stable 26.05 package";
     gpu = lib.mkOption {
       type = lib.types.enum [
         "rocm"
