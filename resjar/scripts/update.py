@@ -25,15 +25,22 @@ TARGETS = [
         "name": "vesktop",
         "script": "update-vesktop.py",
         "env": "VESKTOP_UPDATE_SCRIPT",
-        "sources": ["juajar/liijar/chatApps/vesktop-sources.nix"],
+        "sources": ["stupidSuperUnstable.toml"],
         "build": ".#vesktop-bin",
     },
     {
         "name": "herdr",
         "script": "update-herdr-desktop.py",
         "env": "HERDR_UPDATE_SCRIPT",
-        "sources": ["juajar/liijar/ai/herdr-desktop-sources.nix"],
+        "sources": ["stupidSuperUnstable.toml"],
         "build": ".#herdr-desktop",
+    },
+    {
+        "name": "llama",
+        "script": "update-llama.py",
+        "env": "LLAMA_UPDATE_SCRIPT",
+        "sources": ["stupidSuperUnstable.toml"],
+        "build": ".#llama-pinned",
     },
 ]
 

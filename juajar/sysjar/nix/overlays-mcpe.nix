@@ -16,6 +16,8 @@
       (
         _final: prev:
         let
+          pinned = builtins.fromTOML (builtins.readFile ../../../stupidSuperUnstable.toml);
+          mcpePins = pinned.mcpe;
           curlWithWebsockets = prev.curl.override { websocketSupport = true; };
           patchCurl = map (pkg: if lib.getName pkg == "curl" then curlWithWebsockets else pkg);
         in
@@ -27,7 +29,7 @@
               repo = "mcpelauncher-manifest";
               tag = "v1.8.4-qt6";
               fetchSubmodules = true;
-              hash = "sha256-F54XFbXB0dkssva95pmKwPjmmnjupBHCxShySClFUgY=";
+              hash = mcpePins.clientHash;
             };
             # 26.05's dont_download_glfw_client.patch targets the old glfw fork url
             # used by <=1.6.4; 1.7.6 bumped it, so use the vendored master patch.
@@ -45,7 +47,7 @@
               repo = "mcpelauncher-ui-manifest";
               tag = "v1.8.4-qt6";
               fetchSubmodules = true;
-              hash = "sha256-AFQEcSLcjuPZJI/w9LI0/Y/lrPpPXVqgAIULqToCqu8=";
+              hash = mcpePins.uiHash;
             };
           }); # end of mcpelauncher-ui-qt
         }

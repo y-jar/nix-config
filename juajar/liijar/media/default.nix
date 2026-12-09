@@ -14,6 +14,7 @@
 let
   cfg = config.usrset.media;
   p = config.usrset.theming.colors; # gruvbox palette
+  pinned = builtins.fromTOML (builtins.readFile ../../../stupidSuperUnstable.toml);
 
   # webtoon-dl (from the old webtoon-dl module): downloads webtoon.com
   # comics as PDF or CBZ
@@ -22,14 +23,14 @@ let
     version = "latest";
 
     src = pkgs.fetchFromGitHub {
-      owner = "robinovitch61";
-      repo = "webtoon-dl";
-      rev = "main";
-      hash = "sha256-QS4cW12YsP2jsRmLUXYQwxLq/w3poTiWj0Dgmg3kzFQ=";
+      owner = pinned.webtoon-dl.owner;
+      repo = pinned.webtoon-dl.repo;
+      rev = pinned.webtoon-dl.rev;
+      hash = pinned.webtoon-dl.hash;
     };
 
-    vendorHash = "sha256-TnorRfbxOK5MBQOVlUFOO77wZNyMK0CP+qeqDpZAnro=";
-    # ^ paste the sha256-... hash you got from the nix-build run here
+    vendorHash = pinned.webtoon-dl.vendorHash;
+    # ^ update in stupidSuperUnstable.toml after upstream moves
 
     env.CGO_ENABLED = 0;
     ldflags = [

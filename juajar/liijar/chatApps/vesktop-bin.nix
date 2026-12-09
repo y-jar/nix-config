@@ -1,5 +1,5 @@
 # goal: vesktop from the official upstream tarball.
-# versions/hashes live in ./vesktop-sources.nix (generated: do not edit).
+# versions/hashes live in ../../../stupidSuperUnstable.toml ([vesktop]; generated: do not edit).
 # bump with: nix run .#update-vesktop
 {
   lib,
@@ -38,7 +38,8 @@
   pango,
 }:
 let
-  sources = import ./vesktop-sources.nix;
+  pinned = builtins.fromTOML (builtins.readFile ../../../stupidSuperUnstable.toml);
+  sources = pinned.vesktop;
 in
 stdenv.mkDerivation {
   pname = "vesktop";

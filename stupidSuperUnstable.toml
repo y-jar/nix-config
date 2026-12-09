@@ -1,0 +1,49 @@
+# stupidSuperUnstable.toml
+#
+# Pinned external package sources that need careful version/hash control.
+# This is the "nix flake update" equivalent for a handful of in-repo pins:
+# versions and hashes are checked in here instead of being hand-scattered.
+#
+# Updaters (nix run .#update, --only <name>):
+#   llama   -> [llama-cpp]      (master HEAD by default; --rev to pin)
+#   herdr   -> [herdr-desktop]  (stable release manifests)
+#   vesktop -> [vesktop]        (latest GitHub release)
+# Hand-managed (no updater; fix hashes after upstream moves):
+#   [webtoon-dl], [mcpe]
+#
+# Hash formats: fetchFromGitHub/fetchurl SRI strings keep the `sha256-` prefix;
+# the herdr fetchurl hex digests are stored bare (no prefix), as before.
+
+[llama-cpp]
+rev = "d2640767401fd480bd939b18209b460b57a648a4"
+srcHash = "sha256-JgJ4Wyv0vdyEN1gBxYElWdLad51+TsvS7GIVh0IIb9g="
+npmRoot = "ui/apps/chat"
+npmDepsHash = "sha256-DTRhawes52okfj8z8F5fhrU7KeAOUoxyAcb1xaaRyiw="
+doCheck = false
+
+[herdr-desktop.app]
+version = "0.1.20"
+url = "https://releases.herdr.dev/app/0.1.20/herdr-app-linux-x86_64.tar.gz"
+sha256 = "d52ba97b72b319e0457bccf97489cbea5b636fdbfbf8e50732fb7d17c2bcd2d4"
+coreMin = "0.1.11"
+[herdr-desktop.core]
+version = "0.1.23"
+url = "https://releases.herdr.dev/core/0.1.23/herdr-core-linux-x86_64.tar.gz"
+sha256 = "c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d"
+
+[vesktop]
+version = "1.7.2"
+url = "https://github.com/Vencord/Vesktop/releases/download/v1.7.2/vesktop-1.7.2.tar.gz"
+hash = "sha256-SINz2Vk2AtmRImt1HHA3lnL0QRrgFCx+BLutO9mn1Q4="
+
+[webtoon-dl]
+owner = "robinovitch61"
+repo = "webtoon-dl"
+rev = "main"
+hash = "sha256-QS4cW12YsP2jsRmLUXYQwxLq/w3poTiWj0Dgmg3kzFQ="
+vendorHash = "sha256-TnorRfbxOK5MBQOVlUFOO77wZNyMK0CP+qeqDpZAnro="
+
+[mcpe]
+tag = "v1.8.4-qt6"
+clientHash = "sha256-F54XFbXB0dkssva95pmKwPjmmnjupBHCxShySClFUgY="
+uiHash = "sha256-AFQEcSLcjuPZJI/w9LI0/Y/lrPpPXVqgAIULqToCqu8="

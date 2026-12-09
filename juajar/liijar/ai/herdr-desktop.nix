@@ -9,8 +9,8 @@
 # The app finds the core via HERDR_CORE_DIRS/PATH.
 #
 # =-=-=-=-=[UPDATING] =-=-=-=-=
-# Versions and hashes live in ./herdr-desktop-sources.nix (generated: do not
-# edit by hand). Update them with:
+# Versions and hashes live in ../../../stupidSuperUnstable.toml
+# ([herdr-desktop]; generated: do not edit by hand). Update them with:
 #
 #   nix run .#update-herdr-desktop
 #   nix run .#update -- --only herdr
@@ -55,7 +55,8 @@
 }:
 
 let
-  sources = import ./herdr-desktop-sources.nix;
+  pinned = builtins.fromTOML (builtins.readFile ../../../stupidSuperUnstable.toml);
+  sources = pinned.herdr-desktop;
 
   desktopItem = makeDesktopItem {
     name = "herdr-app";
@@ -151,7 +152,8 @@ stdenv.mkDerivation (finalAttrs: {
   '';
 
   # `nix run .#update-herdr-desktop` is the supported bump path. The script
-  # rewrites ./herdr-desktop-sources.nix and verifies the build.
+  # rewrites the [herdr-desktop] section of stupidSuperUnstable.toml and
+  # verifies the build.
   passthru.updateScript = ../../../resjar/scripts/update-herdr-desktop.py;
 
   meta = {
