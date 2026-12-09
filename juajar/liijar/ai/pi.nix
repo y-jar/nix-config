@@ -131,8 +131,11 @@ let
     lib.optionalAttrs (mainRef != null) { defaultModel = mainRef; }
     // {
       compaction = {
-        reserveTokens = 16384;
-        keepRecentTokens = 20000;
+        # Summarize more, keep less verbatim: the recent window stays small
+        # and everything older is distilled into the structured summary.
+        # Raw history is preserved on disk in the session files.
+        reserveTokens = 12288;
+        keepRecentTokens = 16000;
         modelOverrides = smallContextOverrides;
       };
     }
@@ -162,6 +165,11 @@ in
       ".pi/agent/models.json".source = modelsFile;
       ".pi/agent/settings.json".source = settingsFile;
       ".pi/agent/APPEND_SYSTEM.md".source = appendSystemFile;
+      # read-only gemma scout subagent tool (local-cpu/gem4e2b); auto-discovered
+      ".pi/agent/extensions/gemma-scout.ts".source = ./pi/gemma-scout.ts;
+      # enforced read-only bash override, loaded only by the scout child
+      # (outside the auto-discovered extensions dir on purpose)
+      ".pi/agent/readonly-bash.ts".source = ./pi/readonly-bash.ts;
     };
   };
 }
