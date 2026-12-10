@@ -195,6 +195,7 @@ let
     pkgs.wl-clipboard
     pkgs.grim
     pkgs.slurp
+    pkgs.swayimg
     pkgs.swappy
     pkgs.wf-recorder
     pkgs.cliphist
