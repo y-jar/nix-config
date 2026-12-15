@@ -5,6 +5,14 @@
 # Also copies the shot to the clipboard (via wl-copy).
 set -eu
 
+# Single instance: spamming the bind must not stack freeze overlays and slurp
+# dim layers. Re-exec under `flock -o` so no descendant can inherit the lock
+# fd; wl-copy forks a daemon that would otherwise hold it after we exit.
+lock="${XDG_RUNTIME_DIR:-/tmp}/jshot.lock"
+if [ "${JSHOT_LOCKED:-0}" != 1 ] && command -v flock >/dev/null 2>&1; then
+  JSHOT_LOCKED=1 exec flock -n -o "$lock" bash "$0" "$@"
+fi
+
 SHOT_DIR="$HOME/picjar/shotbin"
 mkdir -p "$SHOT_DIR"
 TS="$(date +'%Y-%m-%d_%H-%M-%S')"

@@ -197,6 +197,7 @@ let
     pkgs.slurp
     pkgs.swayimg
     pkgs.swappy
+    pkgs.util-linux
     pkgs.wf-recorder
     pkgs.cliphist
     pkgs.hyprpicker
