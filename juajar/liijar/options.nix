@@ -562,7 +562,7 @@ in
       wallpapers.enable = lib.mkEnableOption "wallpapers symlink (resjar/wall-jar)";
       icons.enable = lib.mkEnableOption "icons symlink (resjar/iconbin) via icon-jar hjem module";
       profilePictures.enable = lib.mkEnableOption "profile pictures symlink (resjar/pfpbin) via icon-jar hjem module";
-      minecraftSkins.enable = lib.mkEnableOption "minecraft skins symlink (resjar/mcskins-jar)";
+      minecraftSkins.enable = lib.mkEnableOption "minecraft skins symlink (resjar/mc-jar)";
       krita.enable = lib.mkEnableOption "krita resources symlink (resjar/krita-jar)";
     };
   }; # end of usrset

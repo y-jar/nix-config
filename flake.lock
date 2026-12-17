@@ -369,19 +369,19 @@
         "type": "github"
       }
     },
-    "mcskins-jar": {
+    "mc-jar": {
       "flake": false,
       "locked": {
-        "lastModified": 1788214171,
-        "narHash": "sha256-KN+AaUbxGO/Z+rFGEikXyVo18x9JDpHEKermdhuUeOk=",
+        "lastModified": 1797368057,
+        "narHash": "sha256-SgIKO4fDL0cQvTX/4YLeInccJ2JBwexxHuAAPEmiOnE=",
         "owner": "y-jar",
-        "repo": "mcskins-jar",
-        "rev": "5b52e2e79763c1263b36607333021dd963181e58",
+        "repo": "mc-jar",
+        "rev": "7bb1fee552cebe41c56c02064ad23ebf5405b342",
         "type": "github"
       },
       "original": {
         "owner": "y-jar",
-        "repo": "mcskins-jar",
+        "repo": "mc-jar",
         "type": "github"
       }
     },
@@ -726,7 +726,7 @@
         "krita-jar": "krita-jar",
         "lidm": "lidm",
         "mangowm": "mangowm",
-        "mcskins-jar": "mcskins-jar",
+        "mc-jar": "mc-jar",
         "nix-cachyos-kernel": "nix-cachyos-kernel",
         "nixpkgs": "nixpkgs_5",
         "nixpkgsUnstable": "nixpkgsUnstable",

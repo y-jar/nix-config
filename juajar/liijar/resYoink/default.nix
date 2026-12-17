@@ -7,7 +7,7 @@
 # -=-=-=-=-=-=-=-=-=-=-=
 # Flake inputs:
 #   wall-jar    -> resjar/wall-jar
-#   mcskins-jar -> resjar/mcskins-jar
+#   mc-jar      -> resjar/mc-jar
 #   krita-jar   -> resjar/krita-jar
 #
 # icon-jar is a flake now: its hjem module owns the bins and lets each system
@@ -27,7 +27,7 @@ let
   # home-relative path -> flake input (null = toggle off)
   resyoinkFiles = {
     "resjar/wall-jar" = if cfg.wallpapers.enable then inputs.wall-jar else null;
-    "resjar/mcskins-jar" = if cfg.minecraftSkins.enable then inputs.mcskins-jar else null;
+    "resjar/mc-jar" = if cfg.minecraftSkins.enable then inputs.mc-jar else null;
     "resjar/krita-jar" = if cfg.krita.enable then inputs.krita-jar else null;
   }; # end of resyoinkFiles
 

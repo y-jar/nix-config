@@ -191,8 +191,8 @@
       url = "github:y-jar/shelljar";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    mcskins-jar = {
-      url = "github:y-jar/mcskins-jar";
+    mc-jar = {
+      url = "github:y-jar/mc-jar";
       flake = false;
     };
     krita-jar = {

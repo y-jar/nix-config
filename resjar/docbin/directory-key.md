@@ -35,7 +35,7 @@ The repo is four layers. Know what belongs in each and the tree explains itself.
 - **[resjar/](../../resjar)**: resources such as `docbin/` (this doc), `nixbin/`
   (installer scripts), `scripts/` (package source updaters, `nix run .#update`),
   `imagebin/`, `fontbin/`, `shotbin/`. `resYoink` symlinks resource repos
-  (`wall-jar`, `mcskins-jar`, `krita-jar`) into `~/resjar/`.
+  (`wall-jar`, `mc-jar`, `krita-jar`) into `~/resjar/`.
 
 For the module rules and how to add things, see
 [Adding Modules](./adding-modules.md). For the user/system split, see
