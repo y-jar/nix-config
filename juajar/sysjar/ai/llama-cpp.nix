@@ -40,12 +40,16 @@ let
         llamaPinned.rocm
       else if cfg.gpu == "cuda" then
         llamaPinned.cuda
+      else if cfg.gpu == "vulkan" then
+        llamaPinned.vulkan
       else
         llamaPinned.cpu
     else if cfg.gpu == "rocm" then
       pkgs.llama-cpp-rocm
     else if cfg.gpu == "cuda" then
       pkgs.llama-cpp-cuda
+    else if cfg.gpu == "vulkan" then
+      pkgs.llama-cpp-vulkan
     else
       pkgs.llama-cpp;
 
@@ -150,10 +154,11 @@ in
       type = lib.types.enum [
         "rocm"
         "cuda"
+        "vulkan"
         "cpu"
       ];
       default = "rocm";
-      description = "llama.cpp GPU backend: rocm (AMD), cuda (NVIDIA), or cpu.";
+      description = "llama.cpp GPU backend: rocm (AMD), cuda (NVIDIA), vulkan (Intel/AMD), or cpu.";
     };
     cpu = {
       enable = lib.mkEnableOption "a second, CPU-only llama.cpp router for small models";
@@ -200,6 +205,10 @@ in
       ++ lib.optionals (cfg.gpu == "cuda") [
         "--device"
         "CUDA0"
+      ]
+      ++ lib.optionals (cfg.gpu == "vulkan") [
+        "--device"
+        "Vulkan0"
       ];
     }; # end of llama-cpp config
 
@@ -210,7 +219,13 @@ in
       ];
       # Restrict ROCm to the first (d)GPU; an iGPU without a precompiled kernel
       # can otherwise split the model and hang.
-      Environment = lib.mkIf (cfg.gpu == "rocm") [ "ROCR_VISIBLE_DEVICES=0" ];
+      Environment =
+        if cfg.gpu == "rocm" then
+          [ "ROCR_VISIBLE_DEVICES=0" ]
+        else if cfg.gpu == "vulkan" then
+          [ "VK_ICD_FILENAMES=/run/opengl-driver/share/vulkan/icd.d/intel_icd.x86_64.json" ]
+        else
+          [ ];
       # llama-server's `--fit` needs /proc/meminfo; the nixpkgs module hides it.
       ProcSubset = lib.mkForce "all";
     };

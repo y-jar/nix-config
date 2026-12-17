@@ -21,9 +21,16 @@
     # core [users, shell, basic things]
     zsh.enable = true;
     wine.enable = true; # ~500mib - windows compatibility layer (opt-in)
+    cowsay.enable = true; # cowsay + fortune pipes
+    packages.install = true; # install module packages
+    scripts.enable = true; # shared helper scripts
 
     # =========[experience]
-    hyprland.enable = hyprlandEnable;
+    hyprland = {
+      enable = hyprlandEnable;
+      shelljar.enable = false; # my quickshell island shell
+      noctalia.enable = false; # noctalia desktop shell
+    };
     niri = {
       enable = niriEnable;
       shelljar.enable = false; # my quickshell island shell
@@ -32,8 +39,13 @@
     mango = {
       enable = mangoEnable;
       shelljar.enable = false; # my quickshell island shell
+      noctalia.enable = false; # noctalia desktop shell
     };
     fuzzel.enable = true; # sets launcher fuzzel
+    tablets.xppen = {
+      enable = false; # no pen display on this host
+      driver = "opentabletdriver";
+    };
     theming = {
       enable = true;
       variant = "dark";
@@ -80,6 +92,10 @@
       discord.enable = true;
       halloy.enable = false;
     };
+    mullvad = {
+      bypassEnable = false; # VPN bypass shims disabled
+      bypass = [ ];
+    };
     espanso = import ../../juajar/data/espansoconf.nix { enable = false; }; # espanso text expander
     flatpak.enable = false; # sets flatpak and adds bazaar
     # [file explorers]
@@ -100,6 +116,7 @@
     gaming = {
       prism.enable = false; # sets prismlauncher [minecraft]
       heroic.enable = false; # sets heroic [gog, epic.. other]
+      protonplus.enable = false; # proton-ge/luxtorpeda compat tools manager
     }; # end of gaming
     # =========[appstream]^^^
 
@@ -107,6 +124,7 @@
     creation = {
       enable = false; # creation master toggle
       imageTools.enable = false; # krita, gimp, inkscape, ...
+      kritaXWayland.enable = false; # KDE 524685 workaround (krita disabled)
       obs.enable = false; # sets up obs studio
       kdenlive.enable = false; # sets kdenlive
       threeD.enable = false; # blender, blockbench
@@ -120,17 +138,31 @@
     inputMethods.korean.enable = false; # sets korean input
     ai = {
       enable = aiEnable; # sets AI tools like opencode, llama.cpp
-      harnesses.opencode.enable = true; # opencode CLI + GUI
+      harnesses = {
+        opencode.enable = true; # opencode CLI + GUI
+        pi.enable = true; # Pi coding agent (models.json generated)
+        herdr = {
+          enable = true; # Herdr TUI agent workspace
+          desktop = true; # Herdr desktop app + herdr-core
+        };
+      };
       lmstudio.enable = false; # LM Studio (~2.3GiB) set false to save space
     };
     dictation.enable = false; # voxtype push-to-talk dictation + meeting/VTT transcript (F9)
     git.enable = true; # sets git
-    tuneshon.enable = false; # NixOS update tool (gui + cli)
+    tuneshon = {
+      enable = false; # NixOS update tool (gui + cli)
+      configDir = "/etc/nixos";
+      bootLoader = "systemd-boot";
+      logFile = "/home/jar/.config/tuneshon/tuneshon.log";
+      overwrite = false;
+    };
     nueon.enable = true; # conlang editor/creation app
     nueon.binary = true; # use the prebuilt release .deb
     bluetooth.enable = true; # sets blueman in home packages
     dev = {
       enable = false; # dev master toggle
+      python.enable = false; # python (pyenv + pip)
       dotnet.enable = false; # dotnet SDK
       node.enable = false; # nodejs
       cc.enable = false; # gcc

@@ -70,6 +70,7 @@
       cinnamon.enable = false; # sets cinnamon
       gnome.enable = true; # sets gnome [on by default]
       gdm.enable = true; # sets GDM login manager
+      lidm.enable = false; # lidm TUI display manager (not used on this host)
       hyprland.enable = false; # sets hyprland
       niri.enable = true; # sets niri
       mango.enable = false; # sets mango (mangowm)
@@ -97,8 +98,13 @@
       console = {
         font = "ter-132n";
       };
+      fonts = {
+        enable = true; # master toggle
+        minimal = false; # true = terminal font + essentials only
+      };
       boot.quiet = false; # silence kernel/udev/systemd startup logs
       boot.fastMenu = false; # set boot loader timeout to 1 second
+      boot.grubDevice = null; # systemd-boot host, no GRUB device
       plymouth.enable = true; # custom boot splash logo
       bluetooth.enable = true; # sets blueman in home packages
       # [power management]
@@ -109,6 +115,7 @@
       tlp.cpuEppOnBattery = "power"; # max battery savings (balance_power = default)
       tlp.platformProfileOnBattery = "low-power"; # (cool|quiet|balanced|performance)
       tlp.pcieAspmOnBattery = "powersave"; # deeper PCIe idle states
+      powerProfiles.enable = false; # mutually exclusive with tlp
       audio = {
         enable = true; # sets audio and adds some apps
         addon.enable = false; # adds my audio setup
@@ -116,15 +123,68 @@
       # =============[hardware]^^^
 
       # =============[software]
-      nix.unfree.enable = true; # allow unfree packages (spotify, chromium, vscodium, steam, ...)
-      nix.nixpkgsYoinks.enable = false;
+      nix = {
+        unfree.enable = true; # allow unfree packages (spotify, chromium, vscodium, steam, ...)
+        nh.enable = true; # nh (nix helper) + NH_OS_FLAKE
+        nixLd.enable = true; # run unpatched binaries
+        storeClean = {
+          enable = false; # automatic Nix store GC
+          dates = "weekly";
+          options = "--delete-older-than 14d";
+          persistent = true;
+        };
+        nixpkgsYoinks.enable = false;
+      };
       ai = {
         enable = true; # sets AI tools (llama.cpp, opencode, etc.)
+        host = "0.0.0.0"; # bind address for the local backend
+        port = 11434;
         llama = {
           enable = true; # local llama.cpp (set false to use opencode/non-local only)
-          gpu = "rocm"; # llama.cpp backend: rocm (AMD) | cuda (NVIDIA) | cpu
+          pinned = false; # stable 26.05 b9190 supports qwen35 and is binary-cached
+          gpu = "vulkan"; # llama.cpp backend: vulkan (Intel iGPU) | rocm (AMD) | cuda (NVIDIA) | cpu
+          cpu = {
+            enable = true; # CPU sidecar for small helper models (gem4e2b)
+            port = 11435;
+            threads = 6;
+          };
         };
-        port = 11434;
+        ollama = {
+          enable = false; # llama.cpp is the active backend; kept for reference
+          gpu = "vulkan";
+          contextLength = 32768;
+          keepAlive = "30m";
+          maxLoadedModels = 1;
+          numParallel = 1;
+          devices = "";
+          flashAttention = true;
+          kvCache = "q4_0";
+          cpu = {
+            enable = false;
+            port = 11435;
+            modelsDir = "/var/lib/ollama-cpu/models";
+            keepAlive = "1h";
+            contextLength = 32768;
+          };
+        };
+        models = {
+          qwen35-9b = {
+            source = "hf.co/unsloth/Qwen3.5-9B-GGUF:UD-Q4_K_XL";
+            num_ctx = 131072; # SSM hybrid: only 8/32 layers carry KV (~2.2GB q8)
+            kvCacheK = "q8_0";
+            kvCacheV = "q8_0";
+            flashAttn = true; # required for quantized V cache
+            display = "Qwen3.5 9B";
+          };
+          gem4e2b = {
+            source = "hf.co/unsloth/gemma-4-E2B-it-GGUF:Q4_K_M";
+            num_ctx = 32768;
+            target = "cpu"; # CPU sidecar helper (opencode small_model / pi scout)
+            display = "Gemma 4 E2B";
+          };
+        };
+        mainModel = "qwen35-9b";
+        smallModel = "gem4e2b";
         webui = {
           enable = false; # Open WebUI chat interface
           port = 8080;
@@ -140,6 +200,7 @@
           intel.enable = true; # sets intel drivers
           nvidia.enable = false; # sets nvidia drivers (Vulkan + 32-bit)
         }; # end of drivers
+        codecs.enable = true; # GStreamer + VA-API/Vulkan debug tools
         steam.enable = true; # sets steam and associated libraries for gaming, but not more important drivers
       }; # end of gaming
       virtCam.enable = false; # sets virtual camera for things like OBS
@@ -149,7 +210,30 @@
       }; # end of virt
       portal.enable = true; # XDG portal file pickers
       polkit.enable = true; # polkit authentication agent (gnome polkit)
+      security = {
+        polkit.enable = true; # run the polkit daemon
+        rtkit.enable = true; # realtime CPU priority for audio and games
+      };
+      systemScripts.enable = true; # jar system helper scripts (nru, updatejar)
       # =============[software]^^^
+
+      # =============[networking]
+      networking = {
+        networkManager.enable = true;
+        ssh.enable = true; # run the OpenSSH daemon
+        avahi.enable = true; # mDNS (.local names)
+        bbr.enable = true; # TCP BBR congestion control + cake qdisc
+        nameservers = [
+          "8.8.8.8"
+          "1.1.1.1"
+        ];
+        fleet = {
+          enable = true; # pin fleet /etc/hosts + known_hosts
+          defaultUser = "jar";
+        };
+        mullvad.enable = false;
+      };
+      # =============[networking]^^^
 
       # =============[Server]
       server = {
@@ -178,11 +262,46 @@
         outline = {
           enable = false; # sets outline wiki server (local postgres+redis)
           port = 3000; # note: use 3001+ if nixdraw is on (it owns 3000)
+          publicUrl = "http://localhost:3000";
+          extraConfig = { };
         }; # end of outline
         authentik = {
           enable = false; # sets authentik SSO IdP (login provider for outline)
           port = 9000; # web UI/API port
+          adminEmail = "akadmin@ziiemar.local";
+          environmentFile = "/var/lib/authentik/env";
+          extraConfig = { };
         }; # end of authentik
+        cockpit = {
+          enable = false; # Cockpit web management UI
+          port = 9090;
+          openFirewall = false;
+          allowUnencrypted = false;
+          machines.enable = false; # cockpit-machines (KVM/QEMU)
+          podman.enable = false; # cockpit-podman (containers)
+          files.enable = false; # cockpit-files (file browser)
+          extraOrigins = [ ];
+          extraPlugins = [ ];
+        }; # end of cockpit
+        mysql = {
+          enable = false; # local MariaDB/MySQL server
+          flavor = "mariadb"; # "mariadb" | "mysql"
+          port = 3306;
+          bindAddress = "127.0.0.1";
+          openFirewall = false;
+          dataDir = "/var/lib/mysql";
+          databases = [ ];
+          users = [ ];
+          settings = { };
+          initialScript = null;
+          workbench = false;
+          backup = {
+            enable = false;
+            databases = [ ];
+            location = "/var/backup/mysql";
+            calendar = "01:15:00";
+          };
+        }; # end of mysql
       }; # end of server
     }; # end of sysset
 

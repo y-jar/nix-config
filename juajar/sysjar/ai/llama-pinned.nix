@@ -28,5 +28,6 @@ in
 {
   rocm = override unstablePkgs.llama-cpp-rocm;
   cuda = override unstablePkgs.llama-cpp-cuda;
+  vulkan = override unstablePkgs.llama-cpp-vulkan;
   cpu = override unstablePkgs.llama-cpp;
 }
