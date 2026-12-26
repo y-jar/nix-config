@@ -82,7 +82,7 @@
       obsidian.enable = true; # sets obsidian
       nvf.enable = false; # sets nvf config for neovim
       helix.enable = false; # sets helix
-      cherrytree.enable = true; # sets cherrytree
+      cherrytree.enable = false; # sets cherrytree
       pycharm.enable = true; # sets pycharm
     }; # end of editors
     chatApps = {

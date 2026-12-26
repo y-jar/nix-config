@@ -160,7 +160,7 @@
   # =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=[INPUTS]=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
   inputs = {
     # [nixpkgs]
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
 
     # [nixpkgs-unstable] newer than stable: opencode (1.19 vs 1.15), discord
     nixpkgsUnstable.url = "github:nixos/nixpkgs/nixos-unstable";

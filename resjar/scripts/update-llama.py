@@ -6,7 +6,7 @@ a specific commit). Rewrites the [llama-cpp] section (rev, source SRI hash,
 web-ui npm deps hash), prints a diff, and (by default) verifies with
 `nix build .#llama-pinned`. Rolls the sources back if the build fails.
 
-Also runnable through the repo updater: nix run .#update -- --only llama
+Also runnable through the repo updater: nix run .#update llama
 """
 
 import argparse

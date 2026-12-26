@@ -5,7 +5,7 @@ Rewrites the [herdr-desktop] section of stupidSuperUnstable.toml, prints a
 diff, and (by default) verifies with `nix build .#herdr-desktop`. Rolls the
 sources back if the build fails. Run from anywhere inside the nix-config repo.
 
-Also runnable through the repo updater: nix run .#update -- --only herdr
+Also runnable through the repo updater: nix run .#update herdr
 """
 
 import argparse

@@ -372,11 +372,11 @@
     "mc-jar": {
       "flake": false,
       "locked": {
-        "lastModified": 1797368057,
-        "narHash": "sha256-SgIKO4fDL0cQvTX/4YLeInccJ2JBwexxHuAAPEmiOnE=",
+        "lastModified": 1797868582,
+        "narHash": "sha256-ezN8pr8KpltUwPCevCNxkDOIl09EHgzNFlKg87acQJ4=",
         "owner": "y-jar",
         "repo": "mc-jar",
-        "rev": "7bb1fee552cebe41c56c02064ad23ebf5405b342",
+        "rev": "69e90829f48bdda5b7b790c0161ad343a1a8f3f7",
         "type": "github"
       },
       "original": {
@@ -561,16 +561,16 @@
     },
     "nixpkgs_5": {
       "locked": {
-        "lastModified": 1795963614,
-        "narHash": "sha256-n1a5xx+EsopmJXtW7iCKm/ZdWxndx4FJT8ZFpGbvkXo=",
+        "lastModified": 1797992934,
+        "narHash": "sha256-87L3IbZXHiTMm++tTFFuX8MmiGxnsxYRj16TOZ4z6iw=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "9aa1957a97793db1ac0df0b9f6a9d1da286a24f9",
+        "rev": "a70507a5bf7d2cf17e49402ec3da4471a4d2867d",
         "type": "github"
       },
       "original": {
         "owner": "nixos",
-        "ref": "nixos-26.05",
+        "ref": "nixos-26.11",
         "repo": "nixpkgs",
         "type": "github"
       }
@@ -952,11 +952,11 @@
     "wall-jar": {
       "flake": false,
       "locked": {
-        "lastModified": 1793738360,
-        "narHash": "sha256-zZnozuH/bNpHFCDPKz21B+6sQu0HHgKx6OqzrC3dzSU=",
+        "lastModified": 1798154019,
+        "narHash": "sha256-YKhbpp2w7qnA9TNZc24/MJMn/+2yrRSeU1EON98AG/g=",
         "owner": "y-jar",
         "repo": "wall-jar",
-        "rev": "df7256d8457991ec0cde1cad1d5dd453014d5a66",
+        "rev": "15943a5edb8c944e626283a498bedfc82db07575",
         "type": "github"
       },
       "original": {

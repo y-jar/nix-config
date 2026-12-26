@@ -5,7 +5,7 @@ Rewrites the [vesktop] section of stupidSuperUnstable.toml, prints a diff, and
 (by default) verifies with `nix build .#vesktop-bin`. Rolls the sources back
 if the build fails. Run from anywhere inside the nix-config repo.
 
-Also runnable through the repo updater: nix run .#update -- --only vesktop
+Also runnable through the repo updater: nix run .#update vesktop
 """
 
 import argparse

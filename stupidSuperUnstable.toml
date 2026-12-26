@@ -4,7 +4,7 @@
 # This is the "nix flake update" equivalent for a handful of in-repo pins:
 # versions and hashes are checked in here instead of being hand-scattered.
 #
-# Updaters (nix run .#update, --only <name>):
+# Updaters (nix run .#update <name>; no name updates all):
 #   llama   -> [llama-cpp]      (master HEAD by default; --rev to pin)
 #   herdr   -> [herdr-desktop]  (stable release manifests)
 #   vesktop -> [vesktop]        (latest GitHub release)
@@ -32,9 +32,9 @@ url = "https://releases.herdr.dev/core/0.1.23/herdr-core-linux-x86_64.tar.gz"
 sha256 = "c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d"
 
 [vesktop]
-version = "1.7.2"
-url = "https://github.com/Vencord/Vesktop/releases/download/v1.7.2/vesktop-1.7.2.tar.gz"
-hash = "sha256-SINz2Vk2AtmRImt1HHA3lnL0QRrgFCx+BLutO9mn1Q4="
+version = "1.7.3"
+url = "https://github.com/Vencord/Vesktop/releases/download/v1.7.3/vesktop-1.7.3.tar.gz"
+hash = "sha256-W0YSJH2mOpy9xpw/i9b+Rrtr/nreYVWMJOFAvtlZ36w="
 
 [webtoon-dl]
 owner = "robinovitch61"

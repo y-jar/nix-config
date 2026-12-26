@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Run the nix-config package source updaters.
 
+Usage:
+  nix run .#update                 # update all targets
+  nix run .#update vesktop         # update one target
+  nix run .#update vesktop llama   # update several targets
+
 Runs the registered updater for each selected target, verifies the package
 builds, and (by default) builds the full system configuration for one host.
 All writes are transactional: on any failure the target source files and
@@ -117,7 +122,12 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="exit 1 if an update is available; write nothing")
     parser.add_argument("--dry-run", action="store_true", help="show what would change; write nothing")
     parser.add_argument("--no-build", action="store_true", help="skip package and system builds")
-    parser.add_argument("--only", action="append", metavar="NAME", help="only run this target (repeatable)")
+    parser.add_argument(
+        "names",
+        nargs="*",
+        metavar="NAME",
+        help="only run these targets (default: all; known: herdr, llama, vesktop)",
+    )
     parser.add_argument(
         "--system",
         default="calender",
@@ -134,12 +144,12 @@ def main() -> int:
     repo = find_repo()
     os.chdir(repo)
 
-    names = {target["name"] for target in TARGETS}
-    if args.only:
-        unknown = [name for name in args.only if name not in names]
+    known = {target["name"] for target in TARGETS}
+    if args.names:
+        unknown = [name for name in args.names if name not in known]
         if unknown:
-            raise UpdateError(f"error: unknown target(s): {', '.join(unknown)} (known: {', '.join(sorted(names))})")
-        selected = [target for target in TARGETS if target["name"] in set(args.only)]
+            raise UpdateError(f"error: unknown target(s): {', '.join(unknown)} (known: {', '.join(sorted(known))})")
+        selected = [target for target in TARGETS if target["name"] in set(args.names)]
     else:
         selected = list(TARGETS)
 

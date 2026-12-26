@@ -13,7 +13,7 @@
 # ([herdr-desktop]; generated: do not edit by hand). Update them with:
 #
 #   nix run .#update-herdr-desktop
-#   nix run .#update -- --only herdr
+#   nix run .#update herdr
 #
 # The updater (resjar/scripts/update-herdr-desktop.py) reads the stable manifests
 #   https://releases.herdr.dev/app/latest.json

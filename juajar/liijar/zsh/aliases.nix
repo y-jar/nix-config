@@ -21,6 +21,7 @@
   zd = "zeditor";
   code = "codium";
   brw = "browsh"; # TUI based browser
+  car = "cargo";
   # ========[util]
   #[jar]
   jars = "git pull --rebase origin main";

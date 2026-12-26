@@ -90,7 +90,7 @@
         enable = true; # sets AI tools (opencode, llama.cpp, ollama)
         llama = {
           enable = true; # llama.cpp router backend (Qwen4 n-cpu-moe)
-          pinned = true; # master rev from stupidSuperUnstable.toml (nix run .#update -- --only llama)
+          pinned = true; # master rev from stupidSuperUnstable.toml (nix run .#update llama)
           gpu = "rocm";
           cpu.enable = true; # gemma helper on 11435 (no VRAM, no eviction of the master)
         };

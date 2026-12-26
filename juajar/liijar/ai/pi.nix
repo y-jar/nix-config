@@ -112,6 +112,15 @@ let
 
   mainRef = resolveRef (sys.aiMainModel or null);
 
+  # Pi expects the startup model as two settings: `defaultProvider` plus a
+  # bare `defaultModel` model id (not the `provider/model` reference).
+  # resolveRef yields "provider/model", so split it back into its parts.
+  mainParts =
+    if mainRef == null then null else lib.splitString "/" mainRef;
+  defaultProvider = if mainParts == null then null else lib.head mainParts;
+  defaultModelId =
+    if mainParts == null then null else lib.concatStringsSep "/" (lib.tail mainParts);
+
   modelsFile = json.generate "models.json" {
     "$schema" = "https://pi.dev/schemas/models.schema.json";
     inherit providers;
@@ -128,7 +137,10 @@ let
   ) (lib.filterAttrs (nickname: model: model.num_ctx < 65536 && resolveRef nickname != null) aiDefs);
 
   settingsFile = json.generate "settings.json" (
-    lib.optionalAttrs (mainRef != null) { defaultModel = mainRef; }
+    lib.optionalAttrs (mainRef != null) {
+      inherit defaultProvider;
+      defaultModel = defaultModelId;
+    }
     // {
       compaction = {
         # Summarize more, keep less verbatim: the recent window stays small

@@ -118,6 +118,7 @@ in {
           pkgs.nh # nix helper (builds/deploys this config)
           pkgs.git # version control
           pkgs.eza
+          pkgs.cargo
           pkgs.vis # lightweight vi-style editor (alias: v)
           pkgs.dmidecode # Tool that reads information about your system’s hardware from the BIOS according to the SMBIOS/DMI standard
         ])

@@ -4,7 +4,7 @@
 # master source: the stable 26.05 package (b9190) predates qwen4exp, its
 # fused-QKV tensor layout, and the "qwen4" pre-tokenizer. Bump with:
 #
-#   nix run .#update -- --only llama
+#   nix run .#update llama
 {
   lib,
   unstablePkgs,
