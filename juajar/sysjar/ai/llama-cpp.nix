@@ -6,7 +6,7 @@
 # goal: llama.cpp router backend (sysset.ai.llama options + service config).
 # -=-=-=-=-=-=-=-=-=-=-=
 # Consumes the backend-agnostic `sysset.ai.models` map and renders a
-# `llama-server --models-preset` INI via services.llama-cpp.modelsPreset.
+# `llama-server --models-preset` INI via services.llama-cpp.settings.
 # llama-server pulls `hf` refs into /var/cache/llama-cpp on first load.
 #
 # Per model:
@@ -121,6 +121,23 @@ let
 
   cpuPresetFile = pkgs.writeText "llama-models-cpu.ini" (lib.generators.toINI { } cpuPresets);
 
+  # 26.11: services.llama-cpp.modelsPreset (attrset) is gone; settings
+  # takes a path to an INI file (settings.models-preset), same pattern as
+  # the CPU sidecar.
+  gpuPresetFile = pkgs.writeText "llama-models-gpu.ini" (lib.generators.toINI { } gpuPresets);
+
+  # 26.11: services.llama-cpp.extraFlags is gone; flags now live in
+  # services.llama-cpp.settings (freeform attrset -> llama-server CLI).
+  gpuDevice =
+    if cfg.gpu == "rocm" then
+      "ROCm0"
+    else if cfg.gpu == "cuda" then
+      "CUDA0"
+    else if cfg.gpu == "vulkan" then
+      "Vulkan0"
+    else
+      null;
+
   # Copy already-downloaded CPU model repos from the GPU service cache so the
   # sidecar does not re-fetch them. The `+` ExecStartPre prefix runs as root;
   # systemd has already created/chowned the sidecar cache dir by then.
@@ -186,30 +203,17 @@ in
     services.llama-cpp = {
       enable = true;
       package = llamaPackage;
-      inherit (aiCfg) host port;
       openFirewall = lib.mkIf (aiCfg.host == "0.0.0.0") true;
-      modelsPreset = gpuPresets;
       # Per-model ctx/ngl live in the presets; do not pin -ngl here (CLI wins).
       # One model at a time on 16GB: n-cpu-moe/ngl overrides disable --fit, so a
       # second heavy model cannot be fitted and would OOM instead of evicting.
-      extraFlags = [
-        "--models-max"
-        "1"
-        "--parallel"
-        "1"
-      ]
-      ++ lib.optionals (cfg.gpu == "rocm") [
-        "--device"
-        "ROCm0"
-      ]
-      ++ lib.optionals (cfg.gpu == "cuda") [
-        "--device"
-        "CUDA0"
-      ]
-      ++ lib.optionals (cfg.gpu == "vulkan") [
-        "--device"
-        "Vulkan0"
-      ];
+      settings = {
+        inherit (aiCfg) host port;
+        models-preset = gpuPresetFile;
+        models-max = 1;
+        parallel = 1;
+        device = gpuDevice;
+      };
     }; # end of llama-cpp config
 
     systemd.services.llama-cpp.serviceConfig = {

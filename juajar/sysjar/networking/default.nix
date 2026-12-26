@@ -83,11 +83,13 @@ in
         enable = true;
         nssmdns4 = true;
         openFirewall = true;
-        publish = {
-          enable = true;
-          addresses = true;
-          domain = true;
-        }; # end of publish
+        # 26.11: publish.{enable,addresses,domain} moved under settings.publish
+        # and flipped to disable-* semantics.
+        settings.publish = {
+          disable-publishing = false; # was publish.enable = true
+          publish-addresses = true;
+          publish-domain = true;
+        }; # end of settings.publish
       }; # end of avahi
     })
 

@@ -31,7 +31,8 @@ in
       # [gnome companion apps]
       pkgs.gnome-maps # Maps app for GNOME
       pkgs.gnome-tweaks # small things like font and scailing issues
-      pkgs.gnome-nettool # Collection of networking tools
+      # (gnome-nettool removed in 26.11: archived upstream; its tools are
+      # covered by CLI: iproute2 ss, iputils, traceroute, dig)
       pkgs.gnome-extension-manager # Desktop app for managing GNOME shell extensions
       pkgs.gnome-disk-utility # Udisks graphical front-end
       pkgs.gnome-usage # Nice way to view information about use of system resources, like memory and disk space

@@ -173,7 +173,8 @@ in {
 
     # ==================================Boot========================================
     boot = {
-      initrd.systemd.enable = true; # systemd in the initrd
+      # (boot.initrd.systemd.enable removed: scripted initrd is gone in 26.11,
+      # systemd initrd is the only mode now)
       loader.timeout = lib.mkIf cfg.fastMenu 1; # 1s when fastMenu, else systemd-boot default (5s)
       loader.grub.device = lib.mkIf (cfg.grubDevice != null) cfg.grubDevice; # GRUB install target (per-host option)
       consoleLogLevel = lib.mkIf cfg.quiet 3; # quieter kernel log

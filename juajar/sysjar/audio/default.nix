@@ -29,7 +29,9 @@ in
       alsa.enable = true;
       alsa.support32Bit = true; # <-- I need this for some games
       pulse.enable = true; # enables PulseAudio translation
-      jack.enable = true; # enables JACK translation
+      # 26.11: pipewire.jack.enable is deprecated (global LD_LIBRARY_PATH
+      # impurity). If a JACK app is ever needed, wrap just that package
+      # with pkgs.pipewire.jack (pw-jack) instead of enabling globally.
     }; # end of services.pipewire
 
     # hardware 32-bit audio support is enabled globally

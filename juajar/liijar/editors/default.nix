@@ -29,7 +29,7 @@ in
         lib.optionals (cfg.enable && cfg.vscodium.enable) [ pkgs.vscodium ]
         ++ lib.optionals (cfg.enable && cfg.zed.enable) [ pkgs.zed-editor ]
         ++ lib.optionals (cfg.enable && cfg.cherrytree.enable) [ pkgs.cherrytree ]
-        ++ lib.optionals (cfg.enable && cfg.pycharm.enable) [ pkgs.jetbrains.pycharm ]
+        ++ lib.optionals (cfg.enable && cfg.pycharm.enable) [ pkgs.pycharm ] # 26.11: jetbrains.pycharm -> pycharm
         ++ lib.optionals cfg.obsidian.enable [ pkgs.obsidian ]
         ++ lib.optionals cfg.helix.enable [ pkgs.helix ]
         # editor extras (from the old home-manager module)
