@@ -269,7 +269,7 @@ in
       shelljar.enable = lib.mkEnableOption "shelljar (my quickshell island shell) for hyprland";
       noctalia.enable = lib.mkOption {
         type = lib.types.bool;
-        default = true; # on by default (hyprland lua autostart spawns noctalia-shell)
+        default = true; # on by default (hyprland lua autostart spawns noctalia, v5)
         description = "Enable the noctalia desktop shell for hyprland";
       };
     };

@@ -53,14 +53,16 @@ let
   noctaliaEnabled = config.usrset.hyprland.noctalia.enable or false;
 
   # strings to swap when shelljar is active
-  autostartShell = ''hl.exec_cmd("noctalia-shell")                                    -- shell'';
+  # 26.11: noctalia-shell removed from nixpkgs; v5 binary is `noctalia`,
+  # IPC is `noctalia msg <cmd>` (docs: docs.noctalia.dev/noctalia/v5.6.0/ipc/).
+  autostartShell = ''hl.exec_cmd("noctalia")                                          -- shell'';
   autostartShellNew = ''hl.exec_cmd("shelljar")                                        -- shell (quickshell island shell)'';
-  varsSuper = ''superShell = "noctalia-shell"'';
+  varsSuper = ''superShell = "noctalia"'';
   varsSuperNew = ''superShell = "shelljar"'';
 
-  keybindCtrl = ''hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("noctalia-shell ipc call panel-toggle control-center"))'';
+  keybindCtrl = ''hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("noctalia msg panel-toggle control-center"))'';
   keybindCtrlNew = ''hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("shjctl toggleControlCenter"))'';
-  keybindComma = ''hl.bind(mainMod .. " + comma", hl.dsp.exec_cmd("noctalia-shell ipc call settings-toggle"))'';
+  keybindComma = ''hl.bind(mainMod .. " + comma", hl.dsp.exec_cmd("noctalia msg settings-toggle"))'';
   keybindCommaNew = ''hl.bind(mainMod .. " + comma", hl.dsp.exec_cmd("shjctl close"))'';
 
   # Swap the hardcoded preferred browser var to the per-host browser.
@@ -128,7 +130,7 @@ in
       inputs.shelljar.packages.${pkgs.stdenv.hostPlatform.system}.default # my quickshell island shell
     ]
     ++ lib.optionals noctaliaEnabled [
-      pkgs.noctalia-shell # noctalia desktop shell (quickshell based)
+      pkgs.noctalia # noctalia v5 desktop shell
     ];
   }; # end of config
 }

@@ -77,8 +77,8 @@ let
     exec_once=shelljar
   ''
   + lib.optionalString (noctaliaEnabled && !shelljarEnabled) ''
-    # desktop shell (noctalia)
-      exec_once=noctalia-shell
+    # desktop shell (noctalia v5)
+      exec_once=noctalia
   ''
   + lib.concatMapStringsSep "" (c: "exec_once=${c}\n") config.usrset.system.autostart;
 
@@ -123,7 +123,7 @@ in
       inputs.shelljar.packages.${pkgs.stdenv.hostPlatform.system}.default
     ]
     ++ lib.optionals (noctaliaEnabled && !shelljarEnabled) [
-      pkgs.noctalia-shell # noctalia desktop shell (quickshell based)
+      pkgs.noctalia # noctalia v5 desktop shell
     ];
     files = {
       ".config/mango/config.conf".source = wmc + "/config.conf"; # linker

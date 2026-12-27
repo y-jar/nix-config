@@ -40,7 +40,8 @@ let
   # exact settings bind line in the static file that gets swapped per shell
   # (double-quoted + leading spaces: ''-strings strip indentation and would
   # never match the indented static line, silently no-op'ing the swap)
-  sLine = "    Mod+S hotkey-overlay-title=\"Toggle Noctalia [S]ettings\" { spawn \"qs\" \"ipc\" \"-c\" \"noctalia-shell\" \"call\" \"settings\" \"toggle\"; }";
+  # 26.11: noctalia-shell removed from nixpkgs; v5 uses `noctalia msg <cmd>`.
+  sLine = "    Mod+S hotkey-overlay-title=\"Toggle Noctalia [S]ettings\" { spawn \"noctalia\" \"msg\" \"settings-toggle\"; }";
 
   # exact browser bind line swapped to the per-host preferred browser.
   bLine = "    Mod+B hotkey-overlay-title=\"Open [B]rowser\" { spawn \"librewolf\"; }";
@@ -51,7 +52,7 @@ let
   # exact Mod+D launcher line swapped per shell.
   dLine = "    Mod+D hotkey-overlay-title=\"[D]isplay Launcher (shelljar)\" { spawn-sh \"shjctl toggleLauncher $(niri msg -j focused-output | jq -r .name)\"; }";
   dShellBind = dLine; # shelljar launcher
-  dNoctaliaBind = "    Mod+D hotkey-overlay-title=\"[D]isplay Noctalia Launcher\" { spawn \"qs\" \"ipc\" \"-c\" \"noctalia-shell\" \"call\" \"launcher\" \"toggle\"; }";
+  dNoctaliaBind = "    Mod+D hotkey-overlay-title=\"[D]isplay Noctalia Launcher\" { spawn \"noctalia\" \"msg\" \"panel-toggle\" \"launcher\"; }";
   dFuzzelBind = "    Mod+D hotkey-overlay-title=\"[D]isplay Launcher (fuzzel)\" { spawn \"fuzzel\"; }";
   launcherBind =
     if shelljarEnabled then
@@ -101,7 +102,7 @@ let
       // desktop shell (quickshell island shell) spawned by WMs/niri
     ''
     + lib.optionalString (noctaliaEnabled && !shelljarEnabled) ''
-      spawn-at-startup "noctalia-shell"
+      spawn-at-startup "noctalia"
       // desktop shell spawned by WMs/niri
     '';
 
@@ -137,7 +138,7 @@ in
       inputs.shelljar.packages.${pkgs.stdenv.hostPlatform.system}.default # spawned by generatedStartups when shelljar is the shell
     ]
     ++ lib.optionals (noctaliaEnabled && !shelljarEnabled) [
-      pkgs.noctalia-shell # spawned by generatedStartups when noctalia is the shell
+      pkgs.noctalia # v5 desktop shell; spawned by generatedStartups when noctalia is the shell
     ];
     files = {
       ".config/niri/config.kdl".source = kdlDir + "/config.kdl";

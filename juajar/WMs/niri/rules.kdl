@@ -45,7 +45,7 @@ window-rule {
 }
 
 /-layer-rule {
-    match namespace="noctalia-shell"
+    match namespace="^noctalia-" // v5: shell surfaces share the noctalia- prefix
     // This ensures it doesn't overlap your windows
     block-out-from "screencast"
 }
@@ -103,7 +103,7 @@ layer-rule {
   place-within-backdrop true
 }
 layer-rule {
-  match namespace="^noctalia-overview*"
+  match namespace="^noctalia-wallpaper" // v5: no overview surface; wallpaper picker gets its own namespace
   place-within-backdrop true
 }
 // Frosted-glass blur behind the fuzzel launcher (fuzzel's layer namespace is "launcher").

@@ -35,8 +35,9 @@
       enable = niriEnable;
       shelljar.enable = false; # my quickshell island shell
       # 26.11: pkgs.noctalia-shell removed from nixpkgs (unmaintained).
-      # Replacement pkgs.noctalia is a v5 rewrite (different binary + IPC),
-      # so noctalia stays parked here until the WM modules are migrated.
+      # WM modules are migrated to noctalia v5 (binary `noctalia`, IPC
+      # `noctalia msg <cmd>`); parked here until the v5 session is verified
+      # on real hardware. Flip to true once confirmed.
       noctalia.enable = false;
     };
     mango = {

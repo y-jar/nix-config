@@ -22,5 +22,5 @@ return {
     browserSearch = "jsearch",
     -- shell+
     taskbar = "wayle",
-    superShell = "noctalia-shell"
+    superShell = "noctalia"
 }

@@ -2,7 +2,7 @@
 // To run a shell command (with variables, pipes, etc.), use spawn-sh-at-startup:
 // spawn-sh-at-startup "qs -c ~/source/qs/MyAwesomeShell"
 
-// Note: the desktop shell spawn (noctalia-shell or shelljar) is injected by
+// Note: the desktop shell spawn (noctalia or shelljar) is injected by
 // default.nix based on usrset.{shelljar,noctalia}.enable.
 // Per-host autostart apps (from sysset.autostart.commands) are appended below.
 spawn-at-startup "xwayland-satellite"

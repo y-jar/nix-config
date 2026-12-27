@@ -38,10 +38,10 @@ hl.bind("SUPER + CTRL + SHIFT + C", hl.dsp.exec_cmd("shjctl copyLastNotification
 -- voxtype dictation (primary: hold F9 anywhere; SUPER+CTRL+V toggles)
 hl.bind(mainMod .. " + CTRL + V", hl.dsp.exec_cmd("voxtype record toggle"), { description = "Dictation: toggle voxtype" })
 
--- noctalia-shell
+-- noctalia (v5)
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(launcherPain))
-hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("noctalia-shell ipc call panel-toggle control-center"))
-hl.bind(mainMod .. " + comma", hl.dsp.exec_cmd("noctalia-shell ipc call settings-toggle"))
+hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("noctalia msg panel-toggle control-center"))
+hl.bind(mainMod .. " + comma", hl.dsp.exec_cmd("noctalia msg settings-toggle"))
 
 -- CORE-BINDINGS
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
