@@ -300,15 +300,35 @@ in
       default = false;
       description = "Enable fuzzel launcher";
     };
-    jarul.enable = lib.mkOption {
-      type = lib.types.bool;
-      default = false;
-      description = "Enable jarul launcher (takes the Mod+D launcher bind from shelljar/noctalia when on)";
+    jarul = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Enable jarul launcher (takes the Mod+D launcher bind from shelljar/noctalia when on)";
+      };
+      variant = lib.mkOption {
+        type = lib.types.enum [
+          "source"
+          "binary"
+        ];
+        default = "source";
+        description = "Use the compiled source build or the prebuilt binary (binary is x86_64-linux only)";
+      };
     };
-    jarwalls.enable = lib.mkOption {
-      type = lib.types.bool;
-      default = false;
-      description = "Enable jarwalls (wallhaven.cc browser)";
+    jarwalls = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Enable jarwalls (wallhaven.cc browser)";
+      };
+      variant = lib.mkOption {
+        type = lib.types.enum [
+          "source"
+          "binary"
+        ];
+        default = "source";
+        description = "Use the compiled source build or the prebuilt binary (binary is x86_64-linux only)";
+      };
     };
     theming = {
       enable = lib.mkEnableOption "theming (gruvbox gtk + qt + cursor)";

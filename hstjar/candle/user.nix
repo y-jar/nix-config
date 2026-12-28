@@ -34,6 +34,14 @@
       shelljar.enable = false; # my quickshell island shell
     };
     fuzzel.enable = true; # sets launcher fuzzel
+    jarul = {
+      enable = false; # main launcher (takes Mod+D from shelljar)
+      variant = "source"; # source (compiled) | binary (prebuilt, x86_64 only)
+    };
+    jarwalls = {
+      enable = false; # wallhaven.cc browser
+      variant = "source"; # source (compiled) | binary (prebuilt, x86_64 only)
+    };
     theming = {
       enable = true;
       variant = "dark";

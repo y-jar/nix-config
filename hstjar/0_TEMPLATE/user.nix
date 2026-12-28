@@ -60,6 +60,14 @@
       noctalia.enable = false; # noctalia desktop shell
     };
     fuzzel.enable = true; # ~10mib - sets launcher fuzzel
+    jarul = {
+      enable = false; # main launcher (takes Mod+D from shelljar)
+      variant = "source"; # source (compiled) | binary (prebuilt, x86_64 only)
+    };
+    jarwalls = {
+      enable = false; # wallhaven.cc browser
+      variant = "source"; # source (compiled) | binary (prebuilt, x86_64 only)
+    };
     # [tablet / pen display] map a pen's absolute coords to its own screen.
     # Keys come from juajar/data/tabletconf.nix (or set match yourself for new devices).
     # Find a display's identity in a terminal:

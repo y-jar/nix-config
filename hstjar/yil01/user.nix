@@ -12,8 +12,7 @@
   mangoEnable,
   aiEnable,
   ...
-}:
-{
+}: {
   usrset = {
     name = "y-jar"; # [CHANGE THIS] for git
     email = "park.7qs@gmail.com"; # [CHANGE THIS] for git
@@ -34,6 +33,14 @@
       shelljar.enable = true; # my quickshell island shell
     };
     fuzzel.enable = true; # sets launcher fuzzel
+    jarul = {
+      enable = true; # main launcher (takes Mod+D from shelljar)
+      variant = "source"; # compiled from source
+    };
+    jarwalls = {
+      enable = true; # wallhaven.cc browser
+      variant = "binary"; # compiled from source
+    };
     theming = {
       enable = true;
       variant = "dark";
@@ -80,7 +87,7 @@
       halloy.enable = true;
     };
 
-    espanso = import ../../juajar/data/espansoconf.nix { enable = true; }; # espanso text expander
+    espanso = import ../../juajar/data/espansoconf.nix {enable = true;}; # espanso text expander
     flatpak.enable = false;
     nautilus.enable = true;
     yazi.enable = true;

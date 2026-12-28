@@ -36,6 +36,14 @@
       shelljar.enable = false; # my quickshell island shell
     };
     fuzzel.enable = true; # ~10mib - fuzzel launcher
+    jarul = {
+      enable = false; # main launcher (takes Mod+D from shelljar)
+      variant = "source"; # source (compiled) | binary (prebuilt, x86_64 only)
+    };
+    jarwalls = {
+      enable = false; # wallhaven.cc browser
+      variant = "source"; # source (compiled) | binary (prebuilt, x86_64 only)
+    };
     resYoink = {
       enable = false; # resources OFF (~300+mib)
       wallpapers.enable = false;

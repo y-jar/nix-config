@@ -5,7 +5,9 @@
 # -=-=-=-=-=-=-=-=-=-=-=
 # goal: jarwalls: my wallhaven.cc browser/formatter.
 # -=-=-=-=-=-=-=-=-=-=-=
-# Single toggle (usrset.jarwalls.enable); the package comes with it.
+# Gate: usrset.jarwalls.enable. Variant: usrset.jarwalls.variant picks the
+# compiled source build (`jarwalls`) or prebuilt release (`jarwalls-bin`,
+# x86_64-linux only).
 {
   config,
   lib,
@@ -14,12 +16,23 @@
   ...
 }:
 let
-  cfg = config.usrset;
+  cfg = config.usrset.jarwalls;
+  system = pkgs.stdenv.hostPlatform.system;
+  pkg =
+    if cfg.variant == "binary" then
+      inputs.jarwalls.packages.${system}.jarwalls-bin
+        or (throw "jarwalls binary variant is only available on x86_64-linux; use variant = \"source\"")
+    else
+      inputs.jarwalls.packages.${system}.jarwalls;
 in
 {
-  config = lib.mkIf cfg.jarwalls.enable {
-    packages = [
-      inputs.jarwalls.packages.${pkgs.stdenv.hostPlatform.system}.jarwalls
+  config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = cfg.variant != "binary" || system == "x86_64-linux";
+        message = "jarwalls binary variant is only available on x86_64-linux; use variant = \"source\"";
+      }
     ];
+    packages = [ pkg ];
   };
 }
