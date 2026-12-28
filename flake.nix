@@ -191,6 +191,16 @@
       url = "github:y-jar/shelljar";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    jarul = {
+      # [my wayland app launcher; takes Mod+D when usrset.jarul.enable]
+      url = "github:y-jar/jarul";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    jarwalls = {
+      # [my wallhaven.cc browser]
+      url = "github:y-jar/jarwalls";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     mc-jar = {
       url = "github:y-jar/mc-jar";
       flake = false;

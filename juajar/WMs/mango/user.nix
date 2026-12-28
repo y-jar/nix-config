@@ -67,6 +67,16 @@ let
 
   shelljarEnabled = hjm.mango.shelljar.enable or false;
   noctaliaEnabled = hjm.mango.noctalia.enable or false;
+  jarulEnabled = hjm.jarul.enable or false;
+
+  # exact SUPER+D launcher line in binds.conf; swapped to jarul when enabled
+  # (jarul is the main launcher and takes Mod+D from shelljar).
+  shelljarLauncherBind =
+    "bind=SUPER,D,spawn_shell,shjctl toggleLauncher $(mmsg get cursorpos | jq -r .monitor)   # shelljar launcher at cursor monitor";
+  jarulLauncherBind = "bind=SUPER,D,spawn,jarul                                                              # jarul launcher";
+  generatedBinds = lib.replaceStrings [ shelljarLauncherBind ] [
+    (if jarulEnabled then jarulLauncherBind else shelljarLauncherBind)
+  ] (builtins.readFile (wmc + "/binds.conf"));
   generatedStartups = ''
     # mango (mangowm) nix-generated startups
     # Contents injected by WMs/mango/user.nix.
@@ -133,7 +143,7 @@ in
       ".config/mango/layouts.conf".source = wmc + "/layouts.conf";
       ".config/mango/input.conf".source = wmc + "/input.conf";
       ".config/mango/rule.conf".source = wmc + "/rule.conf";
-      ".config/mango/binds.conf".source = wmc + "/binds.conf";
+      ".config/mango/binds.conf".source = pkgs.writeText "mango-binds.conf" generatedBinds;
       ".config/mango/startups.conf".source = wmc + "/startups.conf";
       ".config/mango/nix-startups.conf".source =
         pkgs.writeText "mango-nix-startups.conf" generatedStartups;

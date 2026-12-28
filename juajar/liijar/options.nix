@@ -300,6 +300,16 @@ in
       default = false;
       description = "Enable fuzzel launcher";
     };
+    jarul.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Enable jarul launcher (takes the Mod+D launcher bind from shelljar/noctalia when on)";
+    };
+    jarwalls.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Enable jarwalls (wallhaven.cc browser)";
+    };
     theming = {
       enable = lib.mkEnableOption "theming (gruvbox gtk + qt + cursor)";
       variant = lib.mkOption {

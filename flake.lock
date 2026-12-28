@@ -309,6 +309,46 @@
         "type": "github"
       }
     },
+    "jarul": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798304732,
+        "narHash": "sha256-Zl7JWJ2Pzgv+mStPqMZ16ZAlkpaNhOGWqSmdPqaeBCg=",
+        "owner": "y-jar",
+        "repo": "jarul",
+        "rev": "6df5d326f173bf8ad8286252dfc5169e924f83fb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "y-jar",
+        "repo": "jarul",
+        "type": "github"
+      }
+    },
+    "jarwalls": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798308915,
+        "narHash": "sha256-6UH8gRBsYRHVzHoB5JbqtzkXaGLz2ZpIwt4j8QhDQE0=",
+        "owner": "y-jar",
+        "repo": "jarwalls",
+        "rev": "a8f917960b91fca110a25cc3ae75fe9e5753f15a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "y-jar",
+        "repo": "jarwalls",
+        "type": "github"
+      }
+    },
     "krita-jar": {
       "flake": false,
       "locked": {
@@ -723,6 +763,8 @@
         "herdr": "herdr",
         "hjem": "hjem",
         "icon-jar": "icon-jar",
+        "jarul": "jarul",
+        "jarwalls": "jarwalls",
         "krita-jar": "krita-jar",
         "lidm": "lidm",
         "mangowm": "mangowm",

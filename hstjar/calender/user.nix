@@ -40,6 +40,8 @@
       shelljar.enable = true; # my quickshell island shell (binds.conf is all shjctl)
     };
     fuzzel.enable = true; # sets launcher fuzzel
+    jarul.enable = true; # main launcher (takes Mod+D from shelljar)
+    jarwalls.enable = true; # wallhaven browser
     tablets.xppen = {
       enable = true; # map XP-Pen Artist 13.3 Pro pen to its display (juajar/data/tabletconf.nix)
       driver = "opentabletdriver"; # otd-gui for buttons/pressure; use "libinput" to opt out

@@ -51,6 +51,7 @@ let
   # Desktop shell gating (mirror of the niri/mango modules): shelljar replaces noctalia.
   shelljarEnabled = config.usrset.hyprland.shelljar.enable or false;
   noctaliaEnabled = config.usrset.hyprland.noctalia.enable or false;
+  jarulEnabled = config.usrset.jarul.enable or false;
 
   # strings to swap when shelljar is active
   # 26.11: noctalia-shell removed from nixpkgs; v5 binary is `noctalia`,
@@ -64,6 +65,10 @@ let
   keybindCtrlNew = ''hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("shjctl toggleControlCenter"))'';
   keybindComma = ''hl.bind(mainMod .. " + comma", hl.dsp.exec_cmd("noctalia msg settings-toggle"))'';
   keybindCommaNew = ''hl.bind(mainMod .. " + comma", hl.dsp.exec_cmd("shjctl close"))'';
+
+  # jarul wins the mod+D launcher bind when enabled (takes it from shelljar).
+  varsLauncherPain = ''launcherPain = "shjctl toggleLauncher",'';
+  varsLauncherPainNew = ''launcherPain = "jarul",'';
 
   # Swap the hardcoded preferred browser var to the per-host browser.
   # VPN bypass is handled by the Mullvad shim dir from liijar/mullvad.
@@ -95,10 +100,11 @@ let
     ) regular
     // lib.concatMapAttrs (name: _: mkHlFiles "${subdir}/${name}") nested;
 
+  applyJarul = lib.replaceStrings [ varsLauncherPain ] [ varsLauncherPainNew ];
   apply =
     if shelljarEnabled then
       text:
-      lib.pipe text [
+      lib.pipe (applyJarul text) [
         (lib.replaceStrings [ autostartShell ] [ autostartShellNew ])
         (lib.replaceStrings [ varsSuper ] [ varsSuperNew ])
         (lib.replaceStrings [ keybindCtrl ] [ keybindCtrlNew ])
@@ -106,7 +112,7 @@ let
         (lib.replaceStrings [ varsBrowser ] [ varsBrowserNew ])
       ]
     else
-      text: lib.replaceStrings [ varsBrowser ] [ varsBrowserNew ] text;
+      text: lib.replaceStrings [ varsBrowser ] [ varsBrowserNew ] (applyJarul text);
 in
 {
   config = lib.mkIf cfg.enable {

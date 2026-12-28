@@ -36,6 +36,7 @@ let
 
   shelljarEnabled = hjm.niri.shelljar.enable or false;
   noctaliaEnabled = hjm.niri.noctalia.enable or false;
+  jarulEnabled = hjm.jarul.enable or false;
 
   # exact settings bind line in the static file that gets swapped per shell
   # (double-quoted + leading spaces: ''-strings strip indentation and would
@@ -54,8 +55,13 @@ let
   dShellBind = dLine; # shelljar launcher
   dNoctaliaBind = "    Mod+D hotkey-overlay-title=\"[D]isplay Noctalia Launcher\" { spawn \"noctalia\" \"msg\" \"panel-toggle\" \"launcher\"; }";
   dFuzzelBind = "    Mod+D hotkey-overlay-title=\"[D]isplay Launcher (fuzzel)\" { spawn \"fuzzel\"; }";
+  # jarul wins Mod+D when enabled (it is the main launcher); shelljar/noctalia
+  # keep their other binds but lose the launcher position.
+  dJarulBind = "    Mod+D hotkey-overlay-title=\"[D]isplay Launcher (jarul)\" { spawn \"jarul\"; }";
   launcherBind =
-    if shelljarEnabled then
+    if jarulEnabled then
+      dJarulBind
+    else if shelljarEnabled then
       dShellBind
     else if noctaliaEnabled then
       dNoctaliaBind
