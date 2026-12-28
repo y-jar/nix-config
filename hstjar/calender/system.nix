@@ -51,7 +51,7 @@
         open = false; # open-source NVIDIA kernel module (Turing/RTX 2000+ only)
       };
       # [kernel] pick one: "default", "latest", "cachyos-latest", "cachyos-bore", "cachyos-lts"
-      kernel.variant = "cachyos-latest";
+      kernel.variant = "default";
 
       # [TTY console font] bitmap fonts (set null for kernel default):
       #   "ter-116n"    - Terminus 16px (default-size, crisp)
@@ -124,9 +124,9 @@
             kvCacheV = "q8_0";
             flashAttn = true;
           };
-          qwen35-9b = {
+          qwen3p5-9b = {
             source = "hf.co/unsloth/Qwen3.5-9B-GGUF:UD-Q4_K_XL";
-            num_ctx = 131072; # SSM hybrid: only 8/32 layers carry KV (~2.2GB q8)
+            num_ctx = 262144; # SSM hybrid: only 8/32 layers carry KV (~4.4GB q8 at 256k)
             ngl = 32; # all layers + KV on GPU; no silent fit spill
             kvCacheK = "q8_0";
             kvCacheV = "q8_0";
@@ -148,7 +148,7 @@
             target = "cpu"; # llama ngl=0
           };
         };
-        mainModel = "qwen35-9b"; # fast, fully-GPU primary; coder/27B are optional
+        mainModel = "qwen3p5-9b"; # fast, fully-GPU primary; coder/27B are optional
         smallModel = "gem4e2b"; # CPU sidecar helper (opencode small_model/explore)
 
         host = "127.0.0.1"; # keep local backend private to this machine

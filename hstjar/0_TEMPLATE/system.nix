@@ -164,7 +164,7 @@
         # =============[models: shared by both backends]
         # nickname -> { source, num_ctx, target?, moe?, nCpuMoe?, hfFile?, display? }.
         # Prefer hf.co/<org>/<repo>:<QUANT> so ollama AND llama.cpp can pull it.
-        # Omit `models` entirely to use the default 9B (qwen35-9b).
+        # Omit `models` entirely to use the default 9B (qwen3p5-9b).
         #   models = {
         #     gem4e2b = {
         #       source = "hf.co/unsloth/gemma-4-E2B-it-GGUF:Q4_K_M";

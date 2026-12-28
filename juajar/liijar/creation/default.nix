@@ -76,7 +76,14 @@ let
     # [astronomy] ref: https://github.com/ryan4yin/nix-config
     ++ lib.optionals (cfg.enable && cfg.astronomy.enable) [
       pkgs.stellarium # planetarium
-      pkgs.celestia # 3D space simulation
+      # 26.11: default ffmpeg is 9.x, which removed AVCodec.pix_fmts;
+      # celestia's ffmpegcapture.cpp still reads it directly. Pin ffmpeg_7
+      # (member still present there, deprecated) until upstream's fix
+      # (CelestiaProject/Celestia c2152be) lands in nixpkgs. Explicit
+      # callPackage because .override misbehaves inside the hjem module eval.
+      (pkgs.callPackage (pkgs.path + "/pkgs/by-name/ce/celestia/package.nix") {
+        ffmpeg = pkgs.ffmpeg_7;
+      })
     ]; # end of creationPackages
 in
 {

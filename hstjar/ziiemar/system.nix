@@ -168,9 +168,9 @@
           };
         };
         models = {
-          qwen35-9b = {
+          qwen3p5-9b = {
             source = "hf.co/unsloth/Qwen3.5-9B-GGUF:UD-Q4_K_XL";
-            num_ctx = 131072; # SSM hybrid: only 8/32 layers carry KV (~2.2GB q8)
+            num_ctx = 262144; # SSM hybrid: only 8/32 layers carry KV (~4.4GB q8 at 256k)
             kvCacheK = "q8_0";
             kvCacheV = "q8_0";
             flashAttn = true; # required for quantized V cache
@@ -183,7 +183,7 @@
             display = "Gemma 4 E2B";
           };
         };
-        mainModel = "qwen35-9b";
+        mainModel = "qwen3p5-9b";
         smallModel = "gem4e2b";
         webui = {
           enable = false; # Open WebUI chat interface

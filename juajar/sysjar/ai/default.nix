@@ -121,7 +121,7 @@
       default = {
         # Compatibility default for hosts that enable a local backend without
         # declaring their own set (matches the old llamaPresets default).
-        qwen35-9b = {
+        qwen3p5-9b = {
           source = "hf.co/unsloth/Qwen3.5-9B-GGUF:UD-Q4_K_XL";
           num_ctx = 32768;
         };
