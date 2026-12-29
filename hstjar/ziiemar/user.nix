@@ -45,14 +45,14 @@
       shelljar.enable = false; # my quickshell island shell
       noctalia.enable = false; # noctalia desktop shell
     };
-    fuzzel.enable = true; # sets launcher fuzzel
+    fuzzel.enable = false; # sets launcher fuzzel
     jarul = {
-      enable = false; # main launcher (takes Mod+D from shelljar)
-      variant = "source"; # source (compiled) | binary (prebuilt, x86_64 only)
+      enable = true; # main launcher (takes Mod+D from shelljar)
+      variant = "binary"; # source (compiled) | binary (prebuilt, x86_64 only)
     };
     jarwalls = {
-      enable = false; # wallhaven.cc browser
-      variant = "source"; # source (compiled) | binary (prebuilt, x86_64 only)
+      enable = true; # wallhaven.cc browser
+      variant = "binary"; # source (compiled) | binary (prebuilt, x86_64 only)
     };
     tablets.xppen = {
       enable = false; # no pen display on this host

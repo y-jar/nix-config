@@ -72,8 +72,8 @@
       gdm.enable = true; # sets GDM login manager
       lidm.enable = false; # lidm TUI display manager (not used on this host)
       hyprland.enable = false; # sets hyprland
-      niri.enable = true; # sets niri
-      mango.enable = false; # sets mango (mangowm)
+      niri.enable = false; # sets niri
+      mango.enable = true; # sets mango (mangowm)
       cosmic = {
         enable = false; # sets cosmic desktop environment
         greeter = false; # sets cosmic login manager (disables GDM if enabled)
