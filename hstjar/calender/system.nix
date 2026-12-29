@@ -142,6 +142,18 @@
             flashAttn = true; # required for quantized V cache
             overrideTensor = "per_layer_token_embd=CPU"; # Qwen4 PLE n-gram table stays in RAM
           };
+          inkling2-mini = {
+            source = "hf.co/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_XL";
+            num_ctx = 262144; # max that fits: q4 KV ~2.4GB + ~7.9GB compute + 1.3GB model on GPU
+            moe = true; # 24 layers (middle 12 loop 3x); experts in RAM
+            nCpuMoe = 24; # all expert layers in RAM: ~15.5GB host buffer, ~15 t/s, ~2.3GB headroom
+            kvCacheK = "q4_0";
+            kvCacheV = "q4_0";
+            flashAttn = true; # required for quantized V cache
+            batchSize = 128; # looped 48-layer graph: keep the compute PP buffer ~7.9GB
+            ubatchSize = 64;
+            loadMode = "none"; # tensor overrides + mmap is slower (llama.cpp warning)
+          };
           gem4e2b = {
             source = "hf.co/unsloth/gemma-4-E2B-it-GGUF:Q4_K_M";
             num_ctx = 32768;

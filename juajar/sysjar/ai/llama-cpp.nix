@@ -112,6 +112,15 @@ let
     }
     // lib.optionalAttrs (model.overrideTensor != null) {
       "override-tensor" = model.overrideTensor;
+    }
+    // lib.optionalAttrs (model.batchSize != null) {
+      "batch-size" = model.batchSize;
+    }
+    // lib.optionalAttrs (model.ubatchSize != null) {
+      "ubatch-size" = model.ubatchSize;
+    }
+    // lib.optionalAttrs (model.loadMode != null) {
+      "load-mode" = model.loadMode;
     };
 
   gpuModels = lib.filterAttrs (_: model: model.target == "gpu") aiCfg.models;

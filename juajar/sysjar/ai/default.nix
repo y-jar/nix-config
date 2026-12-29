@@ -105,6 +105,27 @@
               default = null;
               description = "llama.cpp --override-tensor, e.g. `ple_ngram_embd=CPU` for Qwen4 PLE; null keeps the default placement.";
             };
+            batchSize = lib.mkOption {
+              type = lib.types.nullOr lib.types.int;
+              default = null;
+              description = "llama.cpp --batch-size for this model; null keeps the default (2048).";
+            };
+            ubatchSize = lib.mkOption {
+              type = lib.types.nullOr lib.types.int;
+              default = null;
+              description = "llama.cpp --ubatch-size for this model; null keeps the default (512). Looped/huge graphs need a small value to shrink the compute buffer.";
+            };
+            loadMode = lib.mkOption {
+              type = lib.types.nullOr (
+                lib.types.enum [
+                  "auto"
+                  "none"
+                  "mmap"
+                ]
+              );
+              default = null;
+              description = "llama.cpp --load-mode for this model; null keeps the default (auto).";
+            };
             hfFile = lib.mkOption {
               type = lib.types.nullOr lib.types.str;
               default = null;
