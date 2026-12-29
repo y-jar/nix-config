@@ -35,6 +35,7 @@
   rsj = "pkill -f 'quickshell -n -p .*shelljar' || true; shelljar &"; # restart quickshell shell jar
   # [Tools]
   jip = "ip -4 addr show | grep inet"; # show ip info
+  t = "date && cal";
   chkhrd = "lsblk && fdisk -l";
   grep = "grep --color=auto";
   cl = "clear";
