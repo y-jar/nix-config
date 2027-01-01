@@ -31,6 +31,8 @@ let
     id = idOf _nickname;
     name = model.display;
     contextWindow = model.num_ctx;
+  } // lib.optionalAttrs (model.maxTokens != null) {
+    maxTokens = model.maxTokens;
   };
 
   llamaGpuModels = lib.mapAttrsToList (modelEntry (n: n)) (
@@ -136,6 +138,16 @@ let
     }
   ) (lib.filterAttrs (nickname: model: model.num_ctx < 65536 && resolveRef nickname != null) aiDefs);
 
+  # Models with an explicit output cap (e.g. reasoning models) need the
+  # compaction reserve to cover maxTokens + a margin so the prompt + full
+  # output still fits the context window.
+  maxTokensOverrides = lib.mapAttrs' (
+    nickname: model:
+    lib.nameValuePair (resolveRef nickname) {
+      reserveTokens = model.maxTokens + 1024;
+    }
+  ) (lib.filterAttrs (nickname: model: model.maxTokens != null && resolveRef nickname != null) aiDefs);
+
   settingsFile = json.generate "settings.json" (
     lib.optionalAttrs (mainRef != null) {
       inherit defaultProvider;
@@ -148,7 +160,7 @@ let
         # Raw history is preserved on disk in the session files.
         reserveTokens = 12288;
         keepRecentTokens = 16000;
-        modelOverrides = smallContextOverrides;
+        modelOverrides = smallContextOverrides // maxTokensOverrides;
       };
     }
   );

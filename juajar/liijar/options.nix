@@ -130,6 +130,11 @@ in
                 default = null;
                 description = "llama.cpp hf-file override.";
               };
+              maxTokens = lib.mkOption {
+                type = lib.types.nullOr lib.types.int;
+                default = null;
+                description = "Output token cap advertised to Pi/opencode (thinking + answer).";
+              };
             };
           }
         );

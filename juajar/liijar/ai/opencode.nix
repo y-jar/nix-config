@@ -66,8 +66,8 @@ let
       tool_call = true;
       limit = {
         context = model.num_ctx;
-        input = model.num_ctx - 1024;
-        output = 8192;
+        input = if model.maxTokens != null then model.num_ctx - model.maxTokens else model.num_ctx - 1024;
+        output = if model.maxTokens != null then model.maxTokens else 8192;
       };
     };
 

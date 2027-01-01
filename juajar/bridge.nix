@@ -55,6 +55,7 @@ in
           moe
           nCpuMoe
           hfFile
+          maxTokens
           ;
         display = if model.display != null then model.display else name;
       }) config.sysset.ai.models;
