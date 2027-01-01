@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -936,15 +937,35 @@ func inspect(repo string, file string, vramGB, ramGB float64) {
 	for _, f := range ggufs {
 		fmt.Printf("%-10s %s\n", humanSize(f.Size), filepath.Base(f.Path))
 	}
+	// Split GGUFs are named <quant>-0000N-of-0000M.gguf; metadata lives in
+	// the first shard and the weight size is the sum of all shards.
+	shardRe := regexp.MustCompile(`-\d{5}-of-\d{5}\.gguf$`)
+	isPrimary := func(path string) bool {
+		m := shardRe.FindStringSubmatch(path)
+		return m == nil || strings.Contains(m[0], "-00001-of-")
+	}
 	if file == "" {
-		for _, f := range ggufs {
-			if strings.Contains(strings.ToLower(f.Path), "q4_k_m") {
-				file = f.Path
+		for _, needle := range []string{"q4_k_m", "q4_k_xl"} {
+			for _, f := range ggufs {
+				if !isPrimary(f.Path) {
+					continue
+				}
+				if strings.Contains(strings.ToLower(filepath.Base(f.Path)), needle) {
+					file = f.Path
+					break
+				}
+			}
+			if file != "" {
 				break
 			}
 		}
 		if file == "" {
-			file = ggufs[len(ggufs)-1].Path // smallest
+			for i := len(ggufs) - 1; i >= 0; i-- { // smallest primary
+				if isPrimary(ggufs[i].Path) {
+					file = ggufs[i].Path
+					break
+				}
+			}
 		}
 	}
 	fmt.Printf("\nmetadata: %s\n", file)
@@ -986,11 +1007,12 @@ func inspect(repo string, file string, vramGB, ramGB float64) {
 			fmt.Sprintf("%.1fMB", per1k*32+fixed),
 			fmt.Sprintf("%.1fMB", per1k*128+fixed))
 	}
-	// recommendation for the selected file
-	weights := float64(ggufs[0].Size)
+	// recommendation for the selected quant (all shards)
+	quantBase := shardRe.ReplaceAllString(file, "")
+	weights := 0.0
 	for _, f := range ggufs {
-		if f.Path == file {
-			weights = float64(f.Size)
+		if shardRe.ReplaceAllString(f.Path, "") == quantBase {
+			weights += float64(f.Size)
 		}
 	}
 	per1k, fixed := kvProfile(n, kv, kl, vl, sw, pat, 0.5625)
@@ -1100,42 +1122,83 @@ func parseGGUF(url string) (map[string]any, error) {
 		return nil, fmt.Errorf("not a GGUF header")
 	}
 	o := 4
-	u32 := func() uint32 { v := binary.LittleEndian.Uint32(b[o:]); o += 4; return v }
-	u64 := func() uint64 { v := binary.LittleEndian.Uint64(b[o:]); o += 8; return v }
-	u32()
-	u64()
-	kc := u64()
 	m := map[string]any{}
+	// The header is fetched as a fixed byte range; large metadata (e.g. the
+	// 262k-token vocab arrays) can end mid-value. Every read checks the
+	// remaining bytes and parseGGUF returns the metadata parsed so far.
+	need := func(n int) bool { return n >= 0 && o >= 0 && o+n <= len(b) }
+	u32 := func() (uint32, bool) {
+		if !need(4) {
+			return 0, false
+		}
+		v := binary.LittleEndian.Uint32(b[o:])
+		o += 4
+		return v, true
+	}
+	u64 := func() (uint64, bool) {
+		if !need(8) {
+			return 0, false
+		}
+		v := binary.LittleEndian.Uint64(b[o:])
+		o += 8
+		return v, true
+	}
+	if _, ok := u32(); !ok {
+		return m, nil
+	}
+	if _, ok := u64(); !ok {
+		return m, nil
+	}
+	kc, ok := u64()
+	if !ok {
+		return m, nil
+	}
 	sz := map[uint32]int{0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
-	for k := uint64(0); k < kc && o < len(b); k++ {
-		kl := int(u64())
-		if o+kl > len(b) {
+	for k := uint64(0); k < kc; k++ {
+		kl, ok := u64()
+		if !ok || kl > uint64(len(b)) || o+int(kl) > len(b) {
 			break
 		}
-		key := string(b[o : o+kl])
-		o += kl
-		t := u32()
+		key := string(b[o : o+int(kl)])
+		o += int(kl)
+		t, ok := u32()
+		if !ok {
+			return m, nil
+		}
 		switch t {
 		case 8:
-			sl := int(u64())
-			if o+sl > len(b) {
+			sl, ok := u64()
+			if !ok || sl > uint64(len(b)) || o+int(sl) > len(b) {
 				return m, nil
 			}
-			m[key] = string(b[o : o+sl])
-			o += sl
+			m[key] = string(b[o : o+int(sl)])
+			o += int(sl)
 		case 9:
-			et := u32()
-			cnt := int(u64())
+			et, ok := u32()
+			if !ok {
+				return m, nil
+			}
+			cnt64, ok := u64()
+			if !ok || cnt64 > uint64(len(b)) {
+				return m, nil
+			}
+			cnt := int(cnt64)
 			if et == 8 {
 				for j := 0; j < cnt; j++ {
-					sl := int(u64())
-					o += sl
-					if o > len(b) {
+					sl, ok := u64()
+					if !ok || sl > uint64(len(b)) || o+int(sl) > len(b) {
 						return m, nil
 					}
+					o += int(sl)
 				}
 			} else if n, ok := sz[et]; ok {
+				if cnt > 0 && n > 0 && cnt > len(b)/n {
+					return m, nil
+				}
 				if et == 6 {
+					if o+cnt*n > len(b) {
+						return m, nil
+					}
 					o += cnt * n
 				} else {
 					arr := make([]int64, 0, cnt)
