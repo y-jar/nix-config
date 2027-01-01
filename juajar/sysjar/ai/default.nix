@@ -126,6 +126,41 @@
               default = null;
               description = "llama.cpp --load-mode for this model; null keeps the default (auto).";
             };
+            specType = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "llama.cpp --spec-type for this model, e.g. `draft-mtp` for Qwen4 MTP heads; null disables speculation.";
+            };
+            specDraftNMax = lib.mkOption {
+              type = lib.types.nullOr lib.types.int;
+              default = null;
+              description = "llama.cpp --spec-draft-n-max for this model; null keeps the default (3).";
+            };
+            maxTokens = lib.mkOption {
+              type = lib.types.nullOr lib.types.int;
+              default = null;
+              description = "Output token cap advertised to Pi/opencode (thinking + answer). null keeps harness defaults (Pi 16384, opencode 8192).";
+            };
+            reasoningEffort = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "llama.cpp --reasoning-effort for this model (e.g. `high`, `low`, `off`); null keeps the template default.";
+            };
+            reasoningBudget = lib.mkOption {
+              type = lib.types.nullOr lib.types.int;
+              default = null;
+              description = "llama.cpp --reasoning-budget: max thinking tokens (-1 unrestricted, 0 immediate end); null keeps the default (-1).";
+            };
+            reasoningBudgetMessage = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "llama.cpp --reasoning-budget-message injected before the end-of-thinking tag when the budget is exhausted.";
+            };
+            reasoningPreserve = lib.mkOption {
+              type = lib.types.nullOr lib.types.bool;
+              default = null;
+              description = "llama.cpp --reasoning-preserve: replay earlier reasoning traces in history; null keeps the default (enabled).";
+            };
             hfFile = lib.mkOption {
               type = lib.types.nullOr lib.types.str;
               default = null;

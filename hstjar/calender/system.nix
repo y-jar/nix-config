@@ -134,13 +134,20 @@
           };
           qwen4-35b = {
             source = "hf.co/unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M";
-            num_ctx = 131072; # q4 KV ~3GB; experts are the constraint
+            num_ctx = 262144; # q4 KV ~6.2GB; more expert layers move to RAM
             moe = true; # experts in RAM, attention/KV on GPU
-            nCpuMoe = 26; # fit-tested on the 16GB card: ~14GB VRAM, ~31 t/s
+            nCpuMoe = 33; # fit-test target for 256k: ~14GB VRAM, ~8 GPU expert layers
             kvCacheK = "q4_0";
             kvCacheV = "q4_0";
             flashAttn = true; # required for quantized V cache
             overrideTensor = "per_layer_token_embd=CPU"; # Qwen4 PLE n-gram table stays in RAM
+            specType = "draft-mtp"; # Qwen4 MTP heads (in the GGUF) for speculative decode
+            specDraftNMax = 3;
+            maxTokens = 49152; # Pi/opencode output cap: 20k thinking + ~28k answer
+            reasoningEffort = "high"; # deep thinking (Qwen4 default), not low-effort
+            reasoningBudget = 20480; # ~20k thinking cap per turn; forces end-of-think if looping
+            reasoningBudgetMessage = "Thinking budget reached for this turn. Finish this line of thought now, then act: call your next tool or give your final answer. You can think again on the next turn.";
+            reasoningPreserve = true; # keep earlier reasoning traces in history (multi-turn continuity)
           };
           inkling2-mini = {
             source = "hf.co/unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_XL";
@@ -153,6 +160,23 @@
             batchSize = 128; # looped 48-layer graph: keep the compute PP buffer ~7.9GB
             ubatchSize = 64;
             loadMode = "none"; # tensor overrides + mmap is slower (llama.cpp warning)
+          };
+          nemochonk-95b = {
+            source = "hf.co/unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-Q4_K_XL";
+            num_ctx = 262144; # sparse attention KV is small (~0.7GB q4); 1M needs kv-offload-dir
+            moe = true; # 29 MoE layers among 72 sublayers; experts in RAM
+            nCpuMoe = 41; # all MoE layers in RAM (max index 40); GPU experts gave no gain, ~11.4GB VRAM
+            kvCacheK = "q4_0";
+            kvCacheV = "q4_0";
+            flashAttn = true;
+            loadMode = "none"; # tensor overrides + mmap was ~15% slower; ~46GiB pinned in RAM
+            specType = "draft-mtp"; # 3-token MTP head; llama.cpp auto-downloads the repo's mtp- Q8_0 sidecar
+            specDraftNMax = 3;
+            maxTokens = 49152; # Pi/opencode output cap: 20k thinking + ~28k answer
+            reasoningEffort = "high"; # Mistral default (low/high/max available)
+            reasoningBudget = 20480; # backstop against reasoning loops
+            reasoningBudgetMessage = "Thinking budget reached for this turn. Finish this line of thought now, then act: call your next tool or give your final answer. You can think again on the next turn.";
+            reasoningPreserve = true; # keep earlier reasoning traces in history
           };
           gem4e2b = {
             source = "hf.co/unsloth/gemma-4-E2B-it-GGUF:Q4_K_M";

@@ -15,8 +15,8 @@
 # the herdr fetchurl hex digests are stored bare (no prefix), as before.
 
 [llama-cpp]
-rev = "d2640767401fd480bd939b18209b460b57a648a4"
-srcHash = "sha256-JgJ4Wyv0vdyEN1gBxYElWdLad51+TsvS7GIVh0IIb9g="
+rev = "6ea86e84164929ef675bc0dbbfaef131f9117427"
+srcHash = "sha256-vaN0BvvJFppnyTNgXb7Ufst6B+s+qfV/m/9NG5cliAM="
 npmRoot = "ui/apps/chat"
 npmDepsHash = "sha256-DTRhawes52okfj8z8F5fhrU7KeAOUoxyAcb1xaaRyiw="
 doCheck = false

@@ -121,6 +121,24 @@ let
     }
     // lib.optionalAttrs (model.loadMode != null) {
       "load-mode" = model.loadMode;
+    }
+    // lib.optionalAttrs (model.specType != null) {
+      "spec-type" = model.specType;
+    }
+    // lib.optionalAttrs (model.specDraftNMax != null) {
+      "spec-draft-n-max" = model.specDraftNMax;
+    }
+    // lib.optionalAttrs (model.reasoningEffort != null) {
+      "reasoning-effort" = model.reasoningEffort;
+    }
+    // lib.optionalAttrs (model.reasoningBudget != null) {
+      "reasoning-budget" = model.reasoningBudget;
+    }
+    // lib.optionalAttrs (model.reasoningBudgetMessage != null) {
+      "reasoning-budget-message" = model.reasoningBudgetMessage;
+    }
+    // lib.optionalAttrs (model.reasoningPreserve != null) {
+      "reasoning-preserve" = if model.reasoningPreserve then "true" else "false";
     };
 
   gpuModels = lib.filterAttrs (_: model: model.target == "gpu") aiCfg.models;
