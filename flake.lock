@@ -316,11 +316,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798469732,
-        "narHash": "sha256-G6cwlTQoBctFfZ+PuU2Zm3GmvBxIcElFqcBpQhml0qk=",
+        "lastModified": 1798814866,
+        "narHash": "sha256-1XmJgIIv8PeTkmZDDDC8J4QsLngQ4KjKl9gtk+oS9ww=",
         "owner": "y-jar",
         "repo": "jarul",
-        "rev": "1943cb5eda80be8e9cb00a2c8f9ca34566b45232",
+        "rev": "cbb395774a35e09ce26cfc1d9fad92e9180700d9",
         "type": "github"
       },
       "original": {
@@ -994,11 +994,11 @@
     "wall-jar": {
       "flake": false,
       "locked": {
-        "lastModified": 1798154019,
-        "narHash": "sha256-YKhbpp2w7qnA9TNZc24/MJMn/+2yrRSeU1EON98AG/g=",
+        "lastModified": 1798584929,
+        "narHash": "sha256-6RAhnGtukDecBqNISI/kTKWJWRNr03jJgdroO7HnXLk=",
         "owner": "y-jar",
         "repo": "wall-jar",
-        "rev": "15943a5edb8c944e626283a498bedfc82db07575",
+        "rev": "b17a2caed55a83012d5f8e3188157874d58750ad",
         "type": "github"
       },
       "original": {
