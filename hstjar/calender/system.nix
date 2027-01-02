@@ -163,7 +163,7 @@
           };
           nemochonk-95b = {
             source = "hf.co/unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-Q4_K_XL";
-            num_ctx = 262144; # sparse attention KV is small (~0.7GB q4); 1M needs kv-offload-dir
+            num_ctx = 1048576; # 1M train ctx: sparse attention q4 KV ~2.4GB + indexer fits in remaining VRAM
             moe = true; # 29 MoE layers among 72 sublayers; experts in RAM
             nCpuMoe = 41; # all MoE layers in RAM (max index 40); GPU experts gave no gain, ~11.4GB VRAM
             kvCacheK = "q4_0";

@@ -165,6 +165,23 @@ let
     else
       null;
 
+  # The dGPU/KFD nodes can appear after systemd starts the router at boot;
+  # --device validation would fail and RestartSec would leave the router down
+  # for minutes. Wait in the service's own context until the device is usable.
+  gpuWaitScript = pkgs.writeShellScript "llama-cpp-gpu-wait" ''
+    export PATH=${lib.makeBinPath [ pkgs.coreutils pkgs.gnugrep ]}:$PATH
+    i=0
+    while [ "$i" -lt 60 ]; do
+      if ${llamaPackage}/bin/llama-server --list-devices 2>/dev/null | grep -q "${gpuDevice}"; then
+        exit 0
+      fi
+      sleep 1
+      i=$((i + 1))
+    done
+    echo "llama-cpp: ${gpuDevice} not available after 60s" >&2
+    exit 1
+  '';
+
   # Copy already-downloaded CPU model repos from the GPU service cache so the
   # sidecar does not re-fetch them. The `+` ExecStartPre prefix runs as root;
   # systemd has already created/chowned the sidecar cache dir by then.
@@ -204,6 +221,11 @@ in
       default = "rocm";
       description = "llama.cpp GPU backend: rocm (AMD), cuda (NVIDIA), vulkan (Intel/AMD), or cpu.";
     };
+    sleepIdleSeconds = lib.mkOption {
+      type = lib.types.int;
+      default = 3600;
+      description = "llama.cpp --sleep-idle-seconds: sleep mode after this many idle seconds (frees RAM/VRAM, reloads on next request); -1 disables.";
+    };
     cpu = {
       enable = lib.mkEnableOption "a second, CPU-only llama.cpp router for small models";
       port = lib.mkOption {
@@ -240,6 +262,7 @@ in
         models-max = 1;
         parallel = 1;
         device = gpuDevice;
+        sleep-idle-seconds = cfg.sleepIdleSeconds;
       };
     }; # end of llama-cpp config
 
@@ -248,6 +271,8 @@ in
         "render"
         "video"
       ];
+      RestartSec = lib.mkForce 5;
+      ExecStartPre = lib.optionals (gpuDevice != null) [ "${gpuWaitScript}" ];
       # Restrict ROCm to the first (d)GPU; an iGPU without a precompiled kernel
       # can otherwise split the model and hang.
       Environment =
@@ -285,6 +310,7 @@ in
           + " --parallel 1"
           + " --threads ${toString cfg.cpu.threads}"
           + " --threads-batch ${toString cfg.cpu.threads}"
+          + " --sleep-idle-seconds ${toString cfg.sleepIdleSeconds}"
           + " --device none";
         WorkingDirectory = "/var/lib/llama-cpp-cpu";
         StateDirectory = "llama-cpp-cpu";
