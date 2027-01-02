@@ -49,7 +49,7 @@ index 00000000..a92e8f1d
 +struct wlr_output_state;
 +
 +/*
-+ * Screen zoom: a compositor level magnifier for every output at once.
++ * Screen zoom: a compositor-level magnifier for the output under the pointer.
 + *
 + * How it works (short version):
 + *
@@ -95,7 +95,7 @@ index 00000000..a92e8f1d
 + *
 + * Must be called after wlr_scene_output_build_state() succeeded, before
 + * wlr_output_commit_state(). Returns true when the buffer was swapped
-+ * (zoom_level > 1.0) so the caller can keep page flipping unteared; false
++ * (zoom_level > 1.0) so the caller can disable tearing page flips; false
 + * means *state was left untouched and commits normally.
 + *
 + * Fails soft: on any allocation or format error it leaves *state as the
@@ -118,14 +118,15 @@ diff --git a/src/config/binding_parse.c b/src/config/binding_parse.c
 index ed3c9bea..393e7900 100644
 --- a/src/config/binding_parse.c
 +++ b/src/config/binding_parse.c
-@@ -12,6 +12,7 @@
- #include "mango/common/input-event-codes.h"
- #include "mango/common/log.h"
+@@ -14,7 +14,8 @@
  #include "mango/dispatch/bind.h"
-+#include "mango/manage/zoom.h"
  #include "mango/input/pointer.h"
  #include "mango/manage/client.h"
++#include "mango/manage/zoom.h"
  #include "mango/switcher/switcher.h"
+ #include <wlr/types/wlr_keyboard.h>
+ 
+ static struct xkb_keymap *reference_keymap_instance = NULL;
 @@ -856,6 +857,17 @@ FuncType parse_func_name(char *func_name, Arg *arg, char *arg_value,
  		func = dwindle_split_vertical;
  	} else if (strcmp(func_name, "dwindle_toggle_current_split") == 0) {
@@ -268,7 +269,7 @@ index b7009233..20be5388 100644
  	monitor_close(m);
  	if (m->blur) {
  		wlr_scene_node_destroy(&m->blur->node);
-@@ -1339,6 +1371,12 @@ void handle_output_frame(struct wl_listener *listener, void *data) {
+@@ -1339,6 +1371,10 @@ void handle_output_frame(struct wl_listener *listener, void *data) {
  	if (!m->wlr_output->enabled || !server.allow_frame_scheduling)
  		return;
  
@@ -276,12 +277,10 @@ index b7009233..20be5388 100644
 +	// magnification glides smoothly regardless of the client pipelines.
 +	screen_zoom_update(m);
 +
-+	// Draws layers and fade-out effects.
-+
  	// Draws layers and fade-out effects.
  	for (i = 0; i < LENGTH(m->layers); i++) {
  		layer_list = &m->layers[i];
-@@ -1363,8 +1401,18 @@ void handle_output_frame(struct wl_listener *listener, void *data) {
+@@ -1363,8 +1399,15 @@ void handle_output_frame(struct wl_listener *listener, void *data) {
  			resizing_on_this_mon = true;
  	}
  
@@ -295,13 +294,10 @@ index b7009233..20be5388 100644
 -		resizing_on_this_mon) {
 +		resizing_on_this_mon && !screen_zoom_busy(m) &&
 +		(!screen_zoom_active_monitor(m) || !m->wlr_output->needs_frame)) {
-+		// Consume the pointer activity marker here: the frame that gets
-+		// skipped would re-render otherwise, so the marker is spent.
-+		m->zoom_pointer_dirty = false;
  		monitor_check_skip_frame_timeout(m);
  		goto skip;
  	}
-@@ -1380,10 +1428,22 @@ skip:
+@@ -1380,10 +1423,22 @@ skip:
  	clock_gettime(CLOCK_MONOTONIC, &now);
  	wlr_scene_output_send_frame_done(m->scene_output, &now);
  
@@ -329,7 +325,7 @@ new file mode 100644
 index 00000000..2fb4b5da
 --- /dev/null
 +++ b/src/manage/zoom.c
-@@ -0,0 +1,438 @@
+@@ -0,0 +1,437 @@
 +#include "mango/manage/zoom.h"
 +
 +#include <math.h>
@@ -354,7 +350,7 @@ index 00000000..2fb4b5da
 + * Zoom state lives per monitor (see struct Monitor): only the output under
 + * the pointer is magnified, other screens stay at 1.0. The zoom follows the
 + * pointer across monitors: when the pointer moves to a different screen
-+ * while one is zoomed, the zoom handsover to the new screen (same target)
++ * while one is zoomed, the zoom hands over to the new screen (same target)
 + * and the previous screen eases back to 1.0 (zoom_migrate_to below).
 + *
 + * Rendering pipeline recap, per monitor frame:
@@ -381,9 +377,9 @@ index 00000000..2fb4b5da
 + * pointer, so this is where migration decisions read and write. */
 +static struct Monitor *zoom_owner = NULL;
 +
-+static bool zoom_nudge_target(struct Monitor *m, float target);
++static void zoom_nudge_target(struct Monitor *m, float target);
 +
-+/* Monitor under the pointer; the zoom dispatch target. */
++/* Monitor under the pointer, or the selected monitor as fallback. */
 +static struct Monitor *zoom_hover_monitor(void) {
 +	struct Monitor *m = monitor_at_point(server.cursor->x, server.cursor->y);
 +	return m ? m : server.selected_monitor;
@@ -394,11 +390,10 @@ index 00000000..2fb4b5da
 + * owns the zoom, that one eases back to 1.0 and m picks up the same zoom
 + * target. No-op when m is the current owner or nothing is zoomed. */
 +static void zoom_migrate_to(struct Monitor *m) {
-+	if (m == zoom_owner) {
-+		zoom_owner = m;
++	if (!m || m == zoom_owner) {
 +		return;
 +	}
-+	if (!m || !zoom_owner || zoom_owner->zoom_target <= 1.0f) {
++	if (!zoom_owner || zoom_owner->zoom_target <= 1.0f) {
 +		return;
 +	}
 +
@@ -482,8 +477,8 @@ index 00000000..2fb4b5da
 + * monitor's zoom_target, then poke that monitor so the next animation step
 + * runs on a fresh frame instead of waiting for user input.
 + *
-+ * Returns true when the target changed enough to need repaints. */
-+static bool zoom_nudge_target(struct Monitor *m, float target) {
++ * No-op when the clamped target equals the current zoom_target. */
++static void zoom_nudge_target(struct Monitor *m, float target) {
 +	float upper = config.zoom_max > 1.0f ? config.zoom_max : 1.0f;
 +	if (target < 1.0f) {
 +		target = 1.0f;
@@ -492,7 +487,7 @@ index 00000000..2fb4b5da
 +	}
 +
 +	if (target == m->zoom_target) {
-+		return false;
++		return;
 +	}
 +
 +	m->zoom_target = target;
@@ -500,7 +495,6 @@ index 00000000..2fb4b5da
 +	if (m->wlr_output && m->wlr_output->enabled) {
 +		wlr_output_schedule_frame(m->wlr_output);
 +	}
-+	return true;
 +}
 +
 +int32_t screen_zoom_in(const Arg *arg) {
@@ -523,11 +517,12 @@ index 00000000..2fb4b5da
 +	(void)arg;
 +	/* Reset is the guaranteed clean fallback: clear every screen, so a
 +	 * monitor whose zoom persisted while the pointer lives on the other
-+	 * one can not be stuck. */
++	 * one cannot be stuck. */
 +	struct Monitor *m;
 +	wl_list_for_each(m, &server.monitors, link) {
 +		zoom_nudge_target(m, 1.0f);
 +	}
++	zoom_owner = NULL;
 +	return 0;
 +}
 +

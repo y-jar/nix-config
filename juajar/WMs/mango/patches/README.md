@@ -1,13 +1,14 @@
 # mango (mangowm) 0.18.2 patches
 
-Three patch files, applied by ../package.nix on top of the pinned upstream
-mango 0.18.2 rev:
+Three patch files are applied by ../package.nix on top of the pinned
+upstream mango 0.18.2 rev:
 
 * `screen-zoom.patch` - the live screen zoom feature
 * `switcher-warp.patch` - cursor warp after alt-tab focus (see bottom)
-* `stream-privacy.patch` - per-window "hide from screen share" (shield),
-  plus the wlroots hook patch `wlroots-capture-privacy.patch` wired into
-  package.nix's wlroots override, NOT into the mango patch list.
+* `stream-privacy.patch` - per-window "hide from screen share" (shield)
+
+plus the wlroots hook patch `wlroots-capture-privacy.patch`, wired into
+package.nix's wlroots override, NOT into the mango patch list.
 
  -------------------------------------------------------------------------------
 
@@ -279,8 +280,8 @@ Coverage notes:
 
 ## Files
 
-* `wlroots-capture-privacy.patch` (against wlroots 0.20.0 AND 0.20.1,
-  tested both): include/wlr/types/wlr_output.h (typedef + 2 struct
+* `wlroots-capture-privacy.patch` (against wlroots 0.20.x, tested 0.20.2
+  and 0.20.3): include/wlr/types/wlr_output.h (typedef + 2 struct
   fields + decl), types/output/output.c (setter + reset in finish),
   types/ext_image_capture_source_v1/output.c (hook call in the commit
   listener).
@@ -294,10 +295,9 @@ Coverage notes:
 
 ## Rebase notes
 
-* wlroots hook: /tmp/opencode/wlroots020 (0.20.1 git tree, snapshot
-  985e627 pristine) - `git diff 985e627..HEAD` regenerate against the
-  nixpkgs-pinned wlroots rev when it moves; validated by building
-  `wlroots_0_20.overrideAttrs { patches; }` on both 0.20.0 and 0.20.1.
+* wlroots hook: regenerate against the nixpkgs-pinned wlroots rev when it
+  moves; validated by building `wlroots_0_20.overrideAttrs { patches; }`
+  on 0.20.2 and 0.20.3.
 * mango: /tmp/opencode/mango018; export via
   `git diff 01cda615 -- src include ':(exclude)src/switcher'` (zoom
   snapshot base minus the switcher warp hunks, which live in their own

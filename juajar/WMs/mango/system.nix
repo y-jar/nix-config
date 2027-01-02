@@ -29,10 +29,9 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    # 0.18.2 upstream tree + patches/screen-zoom.patch (cursor-following
-    # compositor zoom on every output). scenefx comes from mango's own
-    # flake lock because scenefx is ABI-tied to the wlroots it was built
-    # against.
+    # 0.18.2 upstream tree + patches (pointer-following screen zoom, alt-tab
+    # cursor warp, capture privacy). scenefx comes from mango's own flake
+    # lock because scenefx is ABI-tied to the wlroots it was built against.
     programs.mango.package = pkgs.callPackage ./package.nix { inherit inputs; };
     programs.mango.enable = true;
 

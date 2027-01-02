@@ -18,7 +18,7 @@ diff --git a/include/mango/manage/monitor.h b/include/mango/manage/monitor.h
 index de86c2b6..c8d43d4f 100644
 --- a/include/mango/manage/monitor.h
 +++ b/include/mango/manage/monitor.h
-@@ -100,6 +100,26 @@ struct Monitor {
+@@ -100,6 +100,24 @@ struct Monitor {
  	struct wlr_swapchain *zoom_swapchain;
  	uint32_t zoom_swapchain_width;
  	uint32_t zoom_swapchain_height;
@@ -28,8 +28,6 @@ index de86c2b6..c8d43d4f 100644
 +	 * buffer in. */
 +	float zoom_viewport_x;
 +	float zoom_viewport_y;
-+	float zoom_viewport_width;
-+	float zoom_viewport_height;
 +	float zoom_viewport_level; /* zoom_level of that frame */
 +	bool zoom_viewport_valid;
 +
@@ -236,14 +234,14 @@ diff --git a/src/config/binding_parse.c b/src/config/binding_parse.c
 index 393e7900..599303d8 100644
 --- a/src/config/binding_parse.c
 +++ b/src/config/binding_parse.c
-@@ -13,6 +13,7 @@
- #include "mango/common/log.h"
+@@ -14,6 +14,7 @@
  #include "mango/dispatch/bind.h"
- #include "mango/manage/zoom.h"
-+#include "mango/manage/stream_privacy.h"
  #include "mango/input/pointer.h"
  #include "mango/manage/client.h"
++#include "mango/manage/stream_privacy.h"
+ #include "mango/manage/zoom.h"
  #include "mango/switcher/switcher.h"
+ #include <wlr/types/wlr_keyboard.h>
 @@ -868,6 +869,8 @@ FuncType parse_func_name(char *func_name, Arg *arg, char *arg_value,
  		(*arg).f = atof(arg_value);
  	} else if (strcmp(func_name, "screen_zoom_toggle") == 0) {
@@ -315,18 +313,19 @@ index 20be5388..e5c4ab41 100644
  #include <fcntl.h>
  #include <scenefx/render/fx_renderer/fx_renderer.h>
  #include <scenefx/types/wlr_scene.h>
-@@ -398,6 +399,10 @@ bool mango_scene_output_commit(struct wlr_scene_output *scene_output,
- 	// When zoomed the commit is pinned to a normal page flip (no tearing):
- 	// a magnifier racing ahead of the display on a tear would look broken,
- 	// and the zoom loop re-renders on every refresh anyway.
+@@ -398,6 +399,11 @@ bool mango_scene_output_commit(struct wlr_scene_output *scene_output,
 +	// The zoom viewport cache describes this frame only: flipped off before
 +	// the zoom render and re-set inside it, so stream privacy rects map
 +	// through exactly the viewport of the buffer about to be committed.
 +	m->zoom_viewport_valid = false;
++
+ 	// When zoomed the commit is pinned to a normal page flip (no tearing):
+ 	// a magnifier racing ahead of the display on a tear would look broken,
+ 	// and the zoom loop re-renders on every refresh anyway.
  	bool zoomed = screen_zoom_render(m, state);
  	if (zoomed) {
  		frame_allow_tearing = false;
-@@ -833,6 +838,11 @@ void handle_new_output(struct wl_listener *listener, void *data) {
+@@ -833,6 +839,11 @@ void handle_new_output(struct wl_listener *listener, void *data) {
  	m->zoom_level = 1.0f;
  	m->zoom_target = 1.0f;
  
@@ -338,7 +337,7 @@ index 20be5388..e5c4ab41 100644
  	if (server.chvt_backup_tag &&
  		regex_match(server.chvt_backup_monitor_name, m->wlr_output->name)) {
  		m->tagset[0] = m->tagset[1] =
-@@ -919,6 +929,10 @@ void handle_output_destroy(struct wl_listener *listener, void *data) {
+@@ -919,6 +930,10 @@ void handle_output_destroy(struct wl_listener *listener, void *data) {
  	// Screen zoom state rides on the monitor itself: drop the swapchain
  	// along with it.
  	screen_zoom_destroy(m);
@@ -381,6 +380,7 @@ index 00000000..d0184542
 +
 +#include <drm_fourcc.h>
 +#include <time.h>
++#include <wlr/interfaces/wlr_output.h>
 +#include <wlr/render/allocator.h>
 +#include <wlr/render/pass.h>
 +#include <wlr/render/swapchain.h>
@@ -393,7 +393,6 @@ index 00000000..d0184542
 +#include "mango/manage/client.h"
 +#include "mango/manage/monitor.h"
 +#include "mango/manage/zoom.h"
-+#include <wlr/interfaces/wlr_output.h>
 +
 +/* Collecting geometry is O(clients) and boxes stay stack sized; a bind
 + * storm with every visible window shielded is the documented ceiling. */
@@ -414,11 +413,11 @@ index 00000000..d0184542
 +}
 +
 +static void privacy_schedule_refresh(struct Monitor *m) {
-+	/* Kick the output so a mid-share shield change, or the session
-+	 * start/end that turned privacy on or off, is visible next frame
-+	 * instead of waiting for the next natural repaint. */
++	/* Kick the output so a mid-share shield change is visible next frame
++	 * instead of waiting for the next natural repaint. Only outputs with
++	 * active capture sessions need privacy frames. */
 +	if (m->wlr_output && m->wlr_output->enabled &&
-+		privacy_needs_work(m)) {
++		m->privacy_session_count > 0 && privacy_needs_work(m)) {
 +		wlr_output_update_needs_frame(m->wlr_output);
 +	}
 +}
@@ -642,25 +641,19 @@ diff --git a/src/manage/zoom.c b/src/manage/zoom.c
 index 2fb4b5da..57ee150c 100644
 --- a/src/manage/zoom.c
 +++ b/src/manage/zoom.c
-@@ -392,6 +392,16 @@ bool screen_zoom_render(struct Monitor *m, struct wlr_output_state *state) {
- 		vy = (float)height - vh;
- 	}
- 
-+	/* Cache the fruits of that viewport for downstream consumers of the
-+	 * committed buffer: stream privacy rects map through the same
-+	 * viewport so their black boxes track magnified content exactly. */
+@@ -432,6 +432,68 @@ bool screen_zoom_render(struct Monitor *m, struct wlr_output_state *state) {
+ 	/* Swap the zoomed buffer in as the commit buffer and drop our own
+ 	 * reference; the output state holds its lock until commit. */
+ 	wlr_output_state_set_buffer(state, zoom_buf);
+ 	wlr_buffer_unlock(zoom_buf);
++
++	/* Cache the viewport for downstream consumers of the committed
++	 * buffer: stream privacy boxes map through the same viewport so
++	 * they track magnified content exactly. */
 +	m->zoom_viewport_x = vx;
 +	m->zoom_viewport_y = vy;
-+	m->zoom_viewport_width = vw;
-+	m->zoom_viewport_height = vh;
 +	m->zoom_viewport_level = m->zoom_level;
 +	m->zoom_viewport_valid = true;
-+
- 	/* Full buffer clip region: guards the rect draw and the texture draw
- 	 * against any coordinate rounding touching the border. */
- 	pixman_region32_t full;
-@@ -436,3 +446,57 @@ bool screen_zoom_render(struct Monitor *m, struct wlr_output_state *state) {
- 	wlr_buffer_unlock(zoom_buf);
  	return true;
  }
 +

@@ -1,4 +1,5 @@
-# goal: build mango 0.18.2 with in-tree patches: screen-zoom, switcher-warp.
+# goal: build mango 0.18.2 with in-tree patches: screen-zoom, switcher-warp,
+# stream-privacy.
 # inputs.mangowm pins the upstream rev (flake.lock keeps the exact revision),
 # scenefx MUST come from mango's own lock (inputs.mangowm.inputs.scenefx):
 # scenefx is ABI-tied to the wlroots tree the modules were built against, and
@@ -98,7 +99,7 @@ stdenv.mkDerivation {
 
   meta = {
     mainProgram = "mango";
-    description = "mango (mangowm) 0.18.2, patched with a cursor-following live screen zoom";
+    description = "mango (mangowm) 0.18.2, patched with screen zoom, switcher warp and capture privacy";
     homepage = "https://github.com/mangowm/mango";
     license = lib.licenses.gpl3Plus;
     platforms = lib.platforms.unix;
