@@ -316,11 +316,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798814866,
-        "narHash": "sha256-1XmJgIIv8PeTkmZDDDC8J4QsLngQ4KjKl9gtk+oS9ww=",
+        "lastModified": 1798865434,
+        "narHash": "sha256-zt0fLqVccyJjxU693jFhfgKCJXJ77lXaDtpp/mMM5uM=",
         "owner": "y-jar",
         "repo": "jarul",
-        "rev": "cbb395774a35e09ce26cfc1d9fad92e9180700d9",
+        "rev": "489d02e36ee5fc67e8d03a76d51d18eb22c05125",
         "type": "github"
       },
       "original": {
